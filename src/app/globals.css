@@ -7,15 +7,15 @@
 
 :root {
   color-scheme: dark;
-  --deducia-bg: #0f0f10;
-  --deducia-surface: #141416;
-  --deducia-card: #1a1a1d;
+  --deducia-outer: #000000;
+  --deducia-surface: #0b0b0d;
+  --deducia-card: #121216;
   --deducia-border: rgba(255, 255, 255, 0.08);
 }
 
 html,
 body {
-  background-color: #0f0f10;
+  background-color: #000000;
   color: #ffffff;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -23,7 +23,7 @@ body {
   overflow-x: hidden;
 }
 
-/* Subtle dark scrollbar matching dashboard UI */
+/* Liquid-crystal dark scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -39,5 +39,5 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.25);
 }

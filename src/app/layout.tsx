@@ -24,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Deducia — What will you build with Deducia?",
   description:
-    "Official Deducia platform for Deducia AI, Agent DED, DED Studio, and open-source self-hosted developer infrastructure.",
+    "Deducia.com — Autonomous AI software engineering, composable E-Commerce infrastructure, and liquid-fast production workspaces.",
   icons: {
     icon: "/favicon.png",
     shortcut: "/favicon.png",
@@ -42,7 +42,7 @@ export default function RootLayout({
       lang="en"
       className={`${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable} dark`}
     >
-      <body className="bg-[#0F0F10] font-sans text-white antialiased">
+      <body className="bg-[#000000] font-sans text-white antialiased">
         <AppShell>{children}</AppShell>
       </body>
     </html>

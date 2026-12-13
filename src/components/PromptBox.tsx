@@ -1,22 +1,87 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronDown, Mic, Plus, Sparkles } from "lucide-react";
-import { PROMPT_PLACEHOLDERS, QUICK_PROMPT_TEMPLATES } from "@/config/navigation";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowUp,
+  ChevronDown,
+  Globe,
+  Mic,
+  Plus,
+  Sparkles,
+  Square,
+} from "lucide-react";
+import {
+  PROMPT_PLACEHOLDERS,
+  QUICK_PROMPT_TEMPLATES,
+  VOICE_LANGUAGES,
+  type VoiceLanguageOption,
+} from "@/config/navigation";
 import { useAuthModal } from "@/context/AuthModalContext";
 
 const AGENT_MODES = ["Agent", "Architect", "Builder", "Deploy"] as const;
 
+interface SpeechRecognitionResultAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  0: SpeechRecognitionResultAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
+
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+}
+
 export function PromptBox() {
   const { openLoginModal, setPendingPrompt } = useAuthModal();
   const [value, setValue] = useState("");
+  const [focused, setFocused] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [selectedMode, setSelectedMode] = useState<(typeof AGENT_MODES)[number]>("Agent");
   const [showTemplates, setShowTemplates] = useState(false);
   const [showModes, setShowModes] = useState(false);
-  const [micActive, setMicActive] = useState(false);
+  const [showVoiceLangMenu, setShowVoiceLangMenu] = useState(false);
+  const [selectedLang, setSelectedLang] = useState<VoiceLanguageOption>(
+    VOICE_LANGUAGES[0]
+  );
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const baseTextRef = useRef("");
+  const finalTranscriptRef = useRef("");
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -33,16 +98,150 @@ export function PromptBox() {
       ) {
         setShowTemplates(false);
         setShowModes(false);
+        setShowVoiceLangMenu(false);
       }
     };
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  const resizeTextarea = (element: HTMLTextAreaElement | null) => {
+  const resizeTextarea = useCallback((element: HTMLTextAreaElement | null) => {
     if (!element) return;
     element.style.height = "auto";
-    element.style.height = `${Math.min(element.scrollHeight, 180)}px`;
+    element.style.height = `${Math.min(element.scrollHeight, 190)}px`;
+  }, []);
+
+  const stopListening = useCallback(() => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop errors if already ended
+      }
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+    };
+  }, []);
+
+  const startListening = useCallback(
+    (langOption: VoiceLanguageOption) => {
+      setVoiceError(null);
+      const Ctor = getSpeechRecognitionCtor();
+
+      if (!Ctor) {
+        setVoiceError(
+          "Voice transcription is unavailable in this browser. Type your prompt above or try Chrome/Edge."
+        );
+        return;
+      }
+
+      try {
+        const recognition = new Ctor();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang =
+          langOption.bcp47 ||
+          (typeof navigator !== "undefined" ? navigator.language : "en-US") ||
+          "en-US";
+
+        baseTextRef.current = value.trim();
+        finalTranscriptRef.current = "";
+
+        recognition.onresult = (event: SpeechRecognitionEventLike) => {
+          let interim = "";
+          let addedFinal = "";
+
+          for (let i = event.resultIndex; i < event.results.length; i += 1) {
+            const res = event.results[i];
+            const text = res[0]?.transcript || "";
+            if (res.isFinal) {
+              addedFinal += text;
+            } else {
+              interim += text;
+            }
+          }
+
+          if (addedFinal) {
+            finalTranscriptRef.current =
+              `${finalTranscriptRef.current} ${addedFinal}`.trim();
+          }
+
+          const combinedSpeech =
+            `${finalTranscriptRef.current} ${interim}`.trim();
+          const fullText = [baseTextRef.current, combinedSpeech]
+            .filter(Boolean)
+            .join(" ")
+            .trim();
+
+          setValue(fullText);
+          setPendingPrompt(fullText);
+          window.requestAnimationFrame(() => resizeTextarea(textareaRef.current));
+        };
+
+        recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
+          const err = event.error || "unknown";
+          if (err === "not-allowed" || err === "service-not-allowed") {
+            setVoiceError(
+              "Microphone access denied. Allow mic permission in browser settings or type directly."
+            );
+          } else if (err !== "aborted") {
+            setVoiceError(
+              "Could not capture voice input cleanly. Try speaking again or type your prompt."
+            );
+          }
+          setIsListening(false);
+          recognitionRef.current = null;
+        };
+
+        recognition.onend = () => {
+          setIsListening(false);
+          recognitionRef.current = null;
+        };
+
+        recognitionRef.current = recognition;
+        recognition.start();
+        setIsListening(true);
+      } catch {
+        setVoiceError(
+          "Unable to initialize browser SpeechRecognition. Please type your prompt."
+        );
+        setIsListening(false);
+      }
+    },
+    [resizeTextarea, setPendingPrompt, value]
+  );
+
+  const handleToggleMic = () => {
+    setShowTemplates(false);
+    setShowModes(false);
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening(selectedLang);
+    }
+  };
+
+  const handleLanguageSelect = (option: VoiceLanguageOption) => {
+    setSelectedLang(option);
+    setShowVoiceLangMenu(false);
+    if (isListening) {
+      stopListening();
+      window.setTimeout(() => {
+        startListening(option);
+      }, 120);
+    }
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -53,10 +252,14 @@ export function PromptBox() {
   };
 
   const handleSubmit = () => {
+    if (isListening) {
+      stopListening();
+    }
     const finalPrompt = value.trim();
     setPendingPrompt(finalPrompt);
     setShowTemplates(false);
     setShowModes(false);
+    setShowVoiceLangMenu(false);
     openLoginModal(finalPrompt);
   };
 
@@ -77,31 +280,90 @@ export function PromptBox() {
     });
   };
 
-  const handleMicClick = () => {
-    setMicActive((prev) => !prev);
-    if (!value.trim()) {
-      const sample = "Build an open-source workspace on Deducia with live auth";
-      setValue(sample);
-      setPendingPrompt(sample);
-      window.requestAnimationFrame(() => resizeTextarea(textareaRef.current));
-    }
-    textareaRef.current?.focus();
-  };
-
   return (
     <div ref={containerRef} className="relative mx-auto w-full max-w-[680px]">
-      <div className="rounded-[24px] border border-white/[0.11] bg-[#1A1A1D]/95 shadow-[0_24px_65px_rgba(0,0,0,0.52)] backdrop-blur-xl transition-colors focus-within:border-white/20">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0, scale: focused || isListening ? 1.01 : 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
+        className={`relative rounded-[24px] border bg-[#121216]/88 backdrop-blur-2xl transition-colors ${
+          isListening
+            ? "border-[#EC4899]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_28px_80px_rgba(236,72,153,0.22)]"
+            : focused
+              ? "border-white/22 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_28px_80px_rgba(0,0,0,0.65)]"
+              : "border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_65px_rgba(0,0,0,0.55)]"
+        }`}
+      >
+        {/* Live Voice Listening Status Bar */}
+        <AnimatePresence>
+          {isListening && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18 }}
+              className="overflow-hidden border-b border-white/[0.07]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-xs">
+                <div className="flex items-center gap-2.5">
+                  {/* Animated Liquid Pink/Blue Equalizer Bars */}
+                  <div className="flex h-4 items-center gap-0.5" aria-hidden="true">
+                    {[0.6, 1, 0.75, 0.95, 0.55].map((heightFactor, idx) => (
+                      <motion.span
+                        key={idx}
+                        animate={{
+                          scaleY: [0.35, heightFactor, 0.4, 1, 0.35],
+                        }}
+                        transition={{
+                          repeat: Infinity,
+                          duration: 0.9 + idx * 0.12,
+                          ease: "easeInOut",
+                        }}
+                        className="h-3.5 w-[2.5px] origin-center rounded-full bg-gradient-to-t from-[#3B82F6] to-[#EC4899]"
+                      />
+                    ))}
+                  </div>
+                  <span className="font-medium text-pink-200">
+                    Listening ({selectedLang.shortLabel}) &bull; Speak in English,
+                    हिंदी, or any language
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={stopListening}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:bg-white/[0.14]"
+                  >
+                    <Square className="h-2.5 w-2.5 fill-current" />
+                    <span>Stop</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#3B82F6] to-[#EC4899] px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:brightness-110"
+                  >
+                    <span>Send</span>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Input Textarea */}
         <div className="relative px-5 pt-4 pb-2">
           <textarea
             ref={textareaRef}
             rows={1}
             value={value}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             onChange={handleChange}
             onKeyDown={handleKeyDown}
             placeholder={PROMPT_PLACEHOLDERS[placeholderIndex]}
             aria-label="Ask Deducia prompt"
-            className="min-h-[40px] max-h-[180px] w-full resize-none bg-transparent text-[15.5px] leading-relaxed text-white placeholder:text-zinc-400 focus:outline-none"
+            className="min-h-[42px] max-h-[190px] w-full resize-none bg-transparent text-[15.5px] leading-relaxed text-white placeholder:text-zinc-400 focus:outline-none"
           />
         </div>
 
@@ -114,6 +376,7 @@ export function PromptBox() {
               onClick={() => {
                 setShowTemplates((prev) => !prev);
                 setShowModes(false);
+                setShowVoiceLangMenu(false);
               }}
               aria-label="Quick prompt templates"
               className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/[0.08] hover:text-white"
@@ -121,94 +384,203 @@ export function PromptBox() {
               <Plus className="h-[18px] w-[18px]" />
             </button>
 
-            {showTemplates && (
-              <div className="absolute bottom-11 left-0 z-30 w-72 rounded-2xl border border-white/10 bg-[#18181B]/95 p-2 shadow-2xl backdrop-blur-xl">
-                <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                  Quick Starters
-                </div>
-                <div className="space-y-1">
-                  {QUICK_PROMPT_TEMPLATES.map((tpl) => (
-                    <button
-                      key={tpl.label}
-                      type="button"
-                      onClick={() => applyTemplate(tpl.prompt)}
-                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-zinc-200 transition hover:bg-white/[0.08]"
-                    >
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#4ADE80]" />
-                      <span className="truncate">{tpl.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <AnimatePresence>
+              {showTemplates && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 26 }}
+                  className="absolute bottom-11 left-0 z-30 w-72 rounded-2xl border border-white/[0.12] bg-[#101014]/95 p-2 shadow-2xl backdrop-blur-2xl"
+                >
+                  <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                    Quick Starters
+                  </div>
+                  <div className="space-y-1">
+                    {QUICK_PROMPT_TEMPLATES.map((tpl) => (
+                      <button
+                        key={tpl.label}
+                        type="button"
+                        onClick={() => applyTemplate(tpl.prompt)}
+                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-zinc-200 transition hover:bg-white/[0.08]"
+                      >
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
+                        <span className="truncate">{tpl.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          {/* Right Controls: Agent Selector, Mic, Submit */}
+          {/* Right Controls: Agent Selector, Language Pill, Voice Mic, Submit */}
           <div className="flex items-center gap-1.5">
+            {/* Agent Mode Pill */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => {
                   setShowModes((prev) => !prev);
                   setShowTemplates(false);
+                  setShowVoiceLangMenu(false);
                 }}
-                className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium text-[#86EFAC] transition hover:bg-white/[0.07]"
+                className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium text-blue-300 transition hover:bg-white/[0.07]"
               >
                 <span>{selectedMode}</span>
                 <ChevronDown className="h-3.5 w-3.5 opacity-80" />
               </button>
 
-              {showModes && (
-                <div className="absolute bottom-10 right-0 z-30 w-36 rounded-xl border border-white/10 bg-[#18181B]/95 p-1.5 shadow-2xl backdrop-blur-xl">
-                  {AGENT_MODES.map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => {
-                        setSelectedMode(mode);
-                        setShowModes(false);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
-                        selectedMode === mode
-                          ? "bg-[#4ADE80]/15 text-[#86EFAC]"
-                          : "text-zinc-300 hover:bg-white/[0.07]"
-                      }`}
-                    >
-                      <span>{mode}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+              <AnimatePresence>
+                {showModes && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 26 }}
+                    className="absolute bottom-10 right-0 z-30 w-36 rounded-xl border border-white/[0.12] bg-[#101014]/95 p-1.5 shadow-2xl backdrop-blur-2xl"
+                  >
+                    {AGENT_MODES.map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => {
+                          setSelectedMode(mode);
+                          setShowModes(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                          selectedMode === mode
+                            ? "bg-blue-500/20 text-blue-200"
+                            : "text-zinc-300 hover:bg-white/[0.07]"
+                        }`}
+                      >
+                        <span>{mode}</span>
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            <button
-              type="button"
-              onClick={handleMicClick}
-              aria-label="Voice prompt input"
-              className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
-                micActive
-                  ? "bg-[#4ADE80]/20 text-[#86EFAC]"
-                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
-              }`}
-            >
-              <Mic className="h-4 w-4" />
-            </button>
+            {/* Multilingual Voice Language Pill */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowVoiceLangMenu((prev) => !prev);
+                  setShowTemplates(false);
+                  setShowModes(false);
+                }}
+                aria-label="Select voice input language"
+                title="Voice language (Auto / EN / हिंदी / Any)"
+                className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition ${
+                  isListening || selectedLang.id !== "auto"
+                    ? "border-[#EC4899]/35 bg-[#EC4899]/15 text-pink-200"
+                    : "border-white/[0.08] bg-white/[0.04] text-zinc-400 hover:border-white/20 hover:text-zinc-200"
+                }`}
+              >
+                <Globe className="h-3 w-3" />
+                <span>{selectedLang.shortLabel}</span>
+              </button>
 
+              <AnimatePresence>
+                {showVoiceLangMenu && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.97 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 26 }}
+                    className="absolute bottom-10 right-0 z-30 max-h-60 w-52 overflow-y-auto rounded-2xl border border-white/[0.12] bg-[#101014]/95 p-1.5 shadow-2xl backdrop-blur-2xl"
+                  >
+                    <div className="px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-wider text-zinc-500">
+                      Voice Language
+                    </div>
+                    {VOICE_LANGUAGES.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleLanguageSelect(opt)}
+                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                          selectedLang.id === opt.id
+                            ? "bg-gradient-to-r from-[#3B82F6]/20 to-[#EC4899]/20 text-white"
+                            : "text-zinc-300 hover:bg-white/[0.07]"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        <span className="font-mono text-[10px] text-zinc-400">
+                          {opt.shortLabel}
+                        </span>
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Multilingual Voice Microphone Button with Liquid Waveform Ring */}
+            <div className="relative flex items-center justify-center">
+              {isListening && (
+                <motion.span
+                  aria-hidden="true"
+                  animate={{ scale: [1, 1.45, 1], opacity: [0.75, 0.15, 0.75] }}
+                  transition={{ repeat: Infinity, duration: 1.4, ease: "easeInOut" }}
+                  className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] blur-[2px]"
+                />
+              )}
+              <button
+                type="button"
+                onClick={handleToggleMic}
+                aria-label={
+                  isListening ? "Stop voice input" : "Start multilingual voice input"
+                }
+                aria-pressed={isListening}
+                className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full transition ${
+                  isListening
+                    ? "bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] text-white shadow-[0_0_22px_rgba(236,72,153,0.55)]"
+                    : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
+                }`}
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Submit Arrow Button */}
             <button
               type="button"
               onClick={handleSubmit}
               aria-label="Submit prompt"
               className={`ml-0.5 flex h-8 w-8 items-center justify-center rounded-full transition-all ${
                 value.trim().length > 0
-                  ? "bg-[#4ADE80] text-[#09120C] shadow-[0_0_20px_rgba(74,222,128,0.55)] hover:bg-[#86EFAC]"
-                  : "bg-[#2C2C31] text-zinc-200 shadow-[0_0_14px_rgba(74,222,128,0.22)] hover:bg-[#4ADE80] hover:text-[#09120C]"
+                  ? "bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] text-white shadow-[0_0_22px_rgba(236,72,153,0.45)] hover:brightness-110"
+                  : "border border-white/[0.1] bg-white/[0.08] text-zinc-200 hover:border-white/25 hover:bg-gradient-to-tr hover:from-[#3B82F6] hover:to-[#EC4899] hover:text-white"
               }`}
             >
               <ArrowUp className="h-4 w-4 stroke-[2.25]" />
             </button>
           </div>
         </div>
-      </div>
+      </motion.div>
+
+      {/* Graceful Inline Voice Fallback Tooltip */}
+      <AnimatePresence>
+        {voiceError && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 4 }}
+            className="mt-2.5 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.12] bg-[#0B0B0E]/90 px-4 py-2 text-xs text-zinc-300 shadow-xl backdrop-blur-xl"
+          >
+            <span>{voiceError}</span>
+            <button
+              type="button"
+              onClick={() => setVoiceError(null)}
+              className="shrink-0 font-medium text-pink-300 hover:text-pink-200"
+            >
+              Dismiss
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

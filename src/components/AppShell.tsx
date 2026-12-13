@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion } from "framer-motion";
 import { Menu } from "lucide-react";
 import { BRAND_CONFIG } from "@/config/navigation";
 import { AuthModalProvider, useAuthModal } from "@/context/AuthModalContext";
@@ -14,21 +15,15 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   const { openLoginModal } = useAuthModal();
 
   return (
-    <div className="min-h-screen bg-[#0F0F10] text-white">
-      {/* Persistent Hover-Expandable Sidebar */}
-      <Sidebar
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-      />
-
+    <div className="min-h-screen bg-[#000000] text-white">
       {/* Mobile Top Bar (<768px) */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.07] bg-[#0F0F10]/95 px-3 backdrop-blur-md md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.08] bg-[#000000]/90 px-3 backdrop-blur-xl md:hidden">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#141416] text-zinc-200 hover:bg-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.1] bg-[#0B0B0D] text-zinc-200 hover:bg-white/10"
           >
             <Menu className="h-4 w-4" />
           </button>
@@ -41,7 +36,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
               className="h-[22px] w-[22px] object-contain"
             />
             <span className="text-sm font-semibold tracking-tight text-white">
-              {BRAND_CONFIG.domain}
+              {BRAND_CONFIG.name}
             </span>
           </Link>
         </div>
@@ -49,18 +44,29 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => openLoginModal()}
-          className="rounded-full border border-[#4ADE80]/30 bg-[#4ADE80]/15 px-3.5 py-1.5 text-xs font-semibold text-[#86EFAC]"
+          className="rounded-full border border-white/[0.14] bg-white/[0.07] px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xl"
         >
           Login
         </button>
       </header>
 
-      {/* Main Content Area — fixed left padding matches collapsed rail so hover expansion NEVER shifts content */}
-      <main className="min-h-screen p-2 md:pl-[64px] md:pt-2 md:pr-2 md:pb-2">
-        {children}
-      </main>
+      {/* Solid Pure Black Outer Frame with Rounded Sidebar & Converging Rounded Main Container */}
+      <div className="flex min-h-[calc(100vh-56px)] gap-2.5 p-2.5 sm:gap-3 sm:p-3 md:min-h-screen">
+        <Sidebar
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
 
-      {/* Global Google & GitHub OAuth Gate Modal */}
+        <motion.main
+          layout
+          transition={{ type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
+          className="min-w-0 flex-1"
+        >
+          {children}
+        </motion.main>
+      </div>
+
+      {/* Liquid-Glass Google & GitHub OAuth Gate Modal */}
       <LoginModal />
     </div>
   );

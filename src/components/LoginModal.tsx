@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Info, Loader2, Sparkles, X } from "lucide-react";
 import { useAuthModal } from "@/context/AuthModalContext";
 import { BRAND_CONFIG } from "@/config/navigation";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { buildDirectOAuthUrl, type OAuthProvider } from "@/lib/auth";
 
 function GoogleIcon() {
   return (
@@ -50,13 +50,13 @@ function GitHubIcon() {
 
 export function LoginModal() {
   const { isLoginModalOpen, pendingPrompt, closeLoginModal } = useAuthModal();
-  const [loadingProvider, setLoadingProvider] = useState<"google" | "github" | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [loadingProvider, setLoadingProvider] = useState<OAuthProvider | null>(null);
+  const [statusToast, setStatusToast] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoginModalOpen) {
       setLoadingProvider(null);
-      setNotice(null);
+      setStatusToast(null);
       return;
     }
 
@@ -70,42 +70,20 @@ export function LoginModal() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isLoginModalOpen, closeLoginModal]);
 
-  async function handleOAuthLogin(provider: "google" | "github") {
-    setNotice(null);
+  const handleOAuthLogin = (provider: OAuthProvider) => {
+    setStatusToast(null);
+    const oauthUrl = buildDirectOAuthUrl(provider, pendingPrompt);
 
-    if (!isSupabaseConfigured()) {
-      setNotice(
-        "OAuth ready — add Supabase Google & GitHub keys in .env.local to redirect to app.deducia.com"
+    if (!oauthUrl) {
+      setStatusToast(
+        "Direct OAuth ready — connect app.deducia.com keys in .env.local to launch"
       );
       return;
     }
 
-    try {
-      setLoadingProvider(provider);
-      const supabase = createClient();
-      const callbackBase = `${window.location.origin}/auth/callback`;
-      const redirectTo = pendingPrompt.trim()
-        ? `${callbackBase}?prompt=${encodeURIComponent(pendingPrompt.trim())}`
-        : callbackBase;
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: {
-          redirectTo,
-        },
-      });
-
-      if (error) {
-        setNotice(error.message);
-        setLoadingProvider(null);
-      }
-    } catch {
-      setNotice(
-        "OAuth ready — add Supabase Google & GitHub keys in .env.local to redirect to app.deducia.com"
-      );
-      setLoadingProvider(null);
-    }
-  }
+    setLoadingProvider(provider);
+    window.location.assign(oauthUrl);
+  };
 
   return (
     <AnimatePresence>
@@ -117,41 +95,41 @@ export function LoginModal() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
           onClick={closeLoginModal}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 8 }}
-            transition={{ type: "spring", stiffness: 380, damping: 28 }}
+            initial={{ opacity: 0, scale: 0.92, y: 16, filter: "blur(6px)" }}
+            animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, scale: 0.94, y: 10, filter: "blur(6px)" }}
+            transition={{ type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
             onClick={(event) => event.stopPropagation()}
-            className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-white/10 bg-[#141416]/95 p-7 shadow-[0_30px_90px_rgba(0,0,0,0.75)] backdrop-blur-2xl"
+            className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-white/[0.12] bg-[#0B0B0E]/90 p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_36px_96px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
           >
-            {/* Subtle yellow-to-green top ambient border glow */}
+            {/* Specular Blue-to-Pink Rim Glow */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#FACC15]/80 via-[#86EFAC]/90 to-[#22C55E]/80"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-[#3B82F6]/85 via-[#A855F7]/80 to-[#EC4899]/85"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-20 left-1/2 h-40 w-72 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#FACC15]/15 via-[#4ADE80]/20 to-[#22C55E]/15 blur-3xl"
+              className="pointer-events-none absolute -top-24 left-1/2 h-44 w-72 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#3B82F6]/20 via-[#A855F7]/20 to-[#EC4899]/20 blur-3xl"
             />
 
-            {/* Close Button */}
+            {/* Explicit Close Button */}
             <button
               type="button"
               onClick={closeLoginModal}
               aria-label="Close login modal"
-              className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-zinc-400 transition hover:bg-white/10 hover:text-white"
+              className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.06] text-zinc-400 transition hover:bg-white/[0.14] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
 
             {/* Header */}
-            <div className="relative flex flex-col items-center text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-[#1A1A1D] shadow-inner">
+            <div className="relative z-10 flex flex-col items-center text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.12] bg-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl">
                 <Image
                   src={BRAND_CONFIG.logoPath}
                   alt="Deducia logo"
@@ -172,10 +150,10 @@ export function LoginModal() {
                 <span className="font-medium text-zinc-200">app.deducia.com</span>
               </p>
 
-              {/* Pending Prompt Preview Pill */}
+              {/* Prompt Preview Pill */}
               {pendingPrompt.trim().length > 0 && (
-                <div className="mt-4 flex max-w-full items-center gap-2 rounded-full border border-[#4ADE80]/25 bg-[#4ADE80]/10 px-3.5 py-1.5 text-xs text-[#BBF7D0]">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#4ADE80]" />
+                <div className="mt-4 flex max-w-full items-center gap-2 rounded-full border border-[#EC4899]/30 bg-gradient-to-r from-[#3B82F6]/15 to-[#EC4899]/15 px-3.5 py-1.5 text-xs text-zinc-100 backdrop-blur-md">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#F472B6]" />
                   <span className="truncate">
                     Prompt: &ldquo;{pendingPrompt.trim()}&rdquo;
                   </span>
@@ -183,13 +161,13 @@ export function LoginModal() {
               )}
             </div>
 
-            {/* Strictly 2 Horizontal Buttons: Google & GitHub */}
-            <div className="mt-7 grid grid-cols-2 gap-3">
+            {/* Strictly 2 Horizontal OAuth Buttons in One Row */}
+            <div className="relative z-10 mt-7 grid grid-cols-2 gap-3">
               <button
                 type="button"
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuthLogin("google")}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#1E1E22] px-3 text-[13.5px] font-medium text-white transition hover:border-white/20 hover:bg-[#26262B] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-[13.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loadingProvider === "google" ? (
                   <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
@@ -203,7 +181,7 @@ export function LoginModal() {
                 type="button"
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuthLogin("github")}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#1E1E22] px-3 text-[13.5px] font-medium text-white transition hover:border-white/20 hover:bg-[#26262B] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-[13.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loadingProvider === "github" ? (
                   <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
@@ -214,23 +192,31 @@ export function LoginModal() {
               </button>
             </div>
 
-            {/* Inline OAuth Configuration Notice */}
-            {notice && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#FACC15]/30 bg-[#FACC15]/10 px-3.5 py-2.5 text-left text-xs leading-relaxed text-[#FEF08A]">
-                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#FACC15]" />
-                <span>{notice}</span>
-              </div>
-            )}
+            {/* Inline Glass Status Toast */}
+            <AnimatePresence>
+              {statusToast && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  transition={{ type: "spring", stiffness: 280, damping: 26 }}
+                  className="relative z-10 mt-4 flex items-start gap-2.5 rounded-xl border border-[#3B82F6]/35 bg-gradient-to-r from-[#3B82F6]/15 to-[#EC4899]/10 px-3.5 py-2.5 text-left text-xs leading-relaxed text-blue-100 backdrop-blur-xl"
+                >
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#60A5FA]" />
+                  <span>{statusToast}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Legal Caption */}
-            <p className="mt-6 text-center text-[11.5px] leading-relaxed text-zinc-500">
+            <p className="relative z-10 mt-6 text-center text-[11.5px] leading-relaxed text-zinc-500">
               By continuing, you agree to Deducia&apos;s{" "}
               <Link
                 href="/terms"
                 onClick={closeLoginModal}
                 className="text-zinc-300 underline decoration-zinc-600 underline-offset-2 transition hover:text-white"
               >
-                Terms &amp; Policies
+                Policies
               </Link>{" "}
               and{" "}
               <Link
