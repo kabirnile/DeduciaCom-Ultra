@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  Instrument_Sans,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
+
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-instrument-sans",
+  weight: ["500", "600", "700"],
+});
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-plus-jakarta",
-  weight: ["400", "500", "600", "700"],
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
   weight: ["400", "500", "600", "700"],
 });
 
@@ -22,9 +26,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Deducia — What will you build with Deducia?",
+  title: "Deducia — Autonomous Software Infrastructure",
   description:
-    "Deducia.com — Autonomous AI software engineering, composable E-Commerce infrastructure, and liquid-fast production workspaces.",
+    "Deducia, Inc. — Autonomous AI software platform, desktop applications, and enterprise cloud infrastructure.",
   icons: {
     icon: "/favicon.png",
     shortcut: "/favicon.png",
@@ -40,9 +44,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${inter.variable} ${jetbrainsMono.variable} dark`}
+      className={`${instrumentSans.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} dark`}
     >
-      <body className="bg-[#000000] font-sans text-white antialiased">
+      <body className="bg-[#000000] font-sans text-[13px] tracking-[-0.01em] text-white antialiased">
         <AppShell>{children}</AppShell>
       </body>
     </html>

@@ -1,41 +1,52 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { BRAND_CONFIG } from "@/config/navigation";
 import { AuthModalProvider, useAuthModal } from "@/context/AuthModalContext";
+import { ScrollContainerProvider } from "@/context/ScrollContainerContext";
 import { Sidebar } from "@/components/Sidebar";
 import { LoginModal } from "@/components/LoginModal";
 
 function AppShellInner({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { openLoginModal } = useAuthModal();
 
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [pathname]);
+
+  const showFloatingBadge = pathname !== "/";
+
   return (
-    <div className="min-h-screen bg-[#000000] text-white">
-      {/* Mobile Top Bar (<768px) */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.08] bg-[#000000]/90 px-3 backdrop-blur-xl md:hidden">
-        <div className="flex items-center gap-2.5">
+    <div className="flex h-screen w-screen flex-col gap-2.5 overflow-hidden bg-[#000000] p-2.5 text-white md:flex-row">
+      {/* Mobile Top Header (<768px) */}
+      <header className="flex h-11 shrink-0 items-center justify-between rounded-[16px] border border-white/[0.08] bg-[#09090B] px-3 md:hidden">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.1] bg-[#0B0B0D] text-zinc-200 hover:bg-white/10"
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]"
           >
-            <Menu className="h-4 w-4" />
+            <Menu className="h-[15px] w-[15px]" strokeWidth={1.5} />
           </button>
           <Link href="/" className="flex items-center gap-2">
             <Image
               src={BRAND_CONFIG.logoPath}
               alt="Deducia logo"
-              width={22}
-              height={22}
-              className="h-[22px] w-[22px] object-contain"
+              width={18}
+              height={18}
+              className="h-[18px] w-[18px] object-contain"
             />
-            <span className="text-sm font-semibold tracking-tight text-white">
+            <span className="font-heading text-[13px] font-semibold tracking-tight text-white">
               {BRAND_CONFIG.name}
             </span>
           </Link>
@@ -43,30 +54,48 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
 
         <button
           type="button"
-          onClick={() => openLoginModal()}
-          className="rounded-full border border-white/[0.14] bg-white/[0.07] px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xl"
+          onClick={() => openLoginModal(undefined, "google-github")}
+          className="h-7 rounded-lg border border-white/[0.12] bg-white/[0.05] px-3 text-[12px] font-medium text-white"
         >
           Login
         </button>
       </header>
 
-      {/* Solid Pure Black Outer Frame with Rounded Sidebar & Converging Rounded Main Container */}
-      <div className="flex min-h-[calc(100vh-56px)] gap-2.5 p-2.5 sm:gap-3 sm:p-3 md:min-h-screen">
-        <Sidebar
-          mobileOpen={mobileMenuOpen}
-          onCloseMobile={() => setMobileMenuOpen(false)}
-        />
+      {/* Static Fixed Left Sidebar */}
+      <Sidebar
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-        <motion.main
-          layout
-          transition={{ type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
-          className="min-w-0 flex-1"
+      {/* Scrollable Inner Right-Hand Rounded Page Container */}
+      <ScrollContainerProvider scrollRef={scrollRef}>
+        <main
+          ref={scrollRef}
+          className="relative h-full min-w-0 flex-1 overflow-y-auto overflow-x-hidden rounded-[20px] border border-white/[0.08] bg-[#000000]"
         >
           {children}
-        </motion.main>
-      </div>
+        </main>
+      </ScrollContainerProvider>
 
-      {/* Liquid-Glass Google & GitHub OAuth Gate Modal */}
+      {/* Floating "Made with Deducia" Button (Every Page Except Homepage `/`) */}
+      {showFloatingBadge && (
+        <button
+          type="button"
+          onClick={() => openLoginModal(undefined, "google-apple")}
+          className="fixed bottom-5 right-5 z-40 inline-flex h-8 items-center gap-2 rounded-full border border-white/[0.14] bg-[#09090B]/88 px-3.5 text-[12px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_36px_rgba(0,0,0,0.85)] backdrop-blur-2xl transition hover:border-white/30 hover:bg-[#121216]"
+        >
+          <Image
+            src={BRAND_CONFIG.logoPath}
+            alt="Deducia logo"
+            width={15}
+            height={15}
+            className="h-[15px] w-[15px] object-contain"
+          />
+          <span>Made with Deducia</span>
+        </button>
+      )}
+
+      {/* Global Login / Sign Up Modal */}
       <LoginModal />
     </div>
   );

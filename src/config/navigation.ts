@@ -1,11 +1,32 @@
-export type SidebarIconName = "home" | "store" | "mail" | "file";
+export type SidebarIconName = "home" | "layers" | "mail" | "file";
+
+export type ServiceCategory =
+  | "All"
+  | "Desktop & AI Apps"
+  | "Cloud Platforms"
+  | "Enterprise Solutions";
 
 export interface NavItem {
   id: string;
   label: string;
   href: string;
   icon: SidebarIconName;
-  badge?: string;
+}
+
+export interface ServiceItem {
+  slug: string;
+  name: string;
+  tagline: string;
+  description: string;
+  category: Exclude<ServiceCategory, "All">;
+  href: string;
+  external?: boolean;
+  storeUrl?: string;
+  storeLabel?: string;
+  secondaryUrl?: string;
+  secondaryLabel?: string;
+  highlights: string[];
+  badge: string;
 }
 
 export interface VoiceLanguageOption {
@@ -19,61 +40,157 @@ export const BRAND_CONFIG = {
   name: "Deducia",
   domain: "Deducia.com",
   company: "Deducia, Inc.",
+  contactEmail: "kabirnile@gmail.com",
   appUrl: "https://app.deducia.com",
   logoPath: "/deducia-logo.png",
   faviconPath: "/favicon.png",
 } as const;
 
-export const PRIMARY_NAV_ITEMS: NavItem[] = [
+export const SIDEBAR_NAV_ITEMS: NavItem[] = [
   { id: "home", label: "Home", href: "/", icon: "home" },
-];
-
-/**
- * Modular Products Category list — append future Deducia product categories here
- * without modifying the homepage or AppShell.
- */
-export const PRODUCT_CATEGORIES: NavItem[] = [
-  {
-    id: "ecommerce",
-    label: "E-Commerce",
-    href: "/ecommerce",
-    icon: "store",
-    badge: "New",
-  },
-];
-
-export const FOOTER_NAV_ITEMS: NavItem[] = [
+  { id: "services", label: "Services", href: "/services", icon: "layers" },
   { id: "contact", label: "Contact", href: "/contact", icon: "mail" },
   { id: "policies", label: "Policies", href: "/terms", icon: "file" },
 ];
 
-export const PROMPT_PLACEHOLDERS = [
-  "Ask Deducia to build a full-stack application...",
-  "Launch an enterprise E-Commerce platform with multi-region carts...",
-  "Turn a rough product idea into production software...",
+export const MICROSOFT_STORE_PRODUCTS = [
+  {
+    name: "Deducia AI",
+    url: "https://apps.microsoft.com/detail/9mvzzmk8xm7m",
+  },
+  {
+    name: "DED Studio",
+    url: "https://apps.microsoft.com/detail/9p8v09h9g2sj",
+  },
+  {
+    name: "Agent DED",
+    url: "https://apps.microsoft.com/search/publisher?name=Deducia%2C+Inc.",
+  },
+] as const;
+
+export const SERVICE_CATEGORIES: ServiceCategory[] = [
+  "All",
+  "Desktop & AI Apps",
+  "Cloud Platforms",
+  "Enterprise Solutions",
 ];
 
-export const QUICK_PROMPT_TEMPLATES = [
+export const DEDUCIA_SERVICES: ServiceItem[] = [
   {
-    label: "Enterprise E-Commerce Store",
-    prompt:
-      "Build an enterprise E-Commerce platform with multi-region currencies, smart cart workflows, and B2B approval flows.",
+    slug: "deducia-ai",
+    name: "Deducia AI",
+    tagline: "Local-first & cloud AI assistant desktop application",
+    description:
+      "Native Windows desktop intelligence uniting local execution, workspace synthesis, and encrypted cloud continuity.",
+    category: "Desktop & AI Apps",
+    href: "/projects/deducia-ai",
+    storeUrl: "https://apps.microsoft.com/detail/9mvzzmk8xm7m",
+    storeLabel: "Microsoft Store",
+    highlights: [
+      "Low-latency native desktop workspace with local-first memory",
+      "Direct handoff to cloud sandboxes at app.deducia.com",
+      "Unified multi-model reasoning with strict privacy isolation",
+    ],
+    badge: "Desktop App",
   },
   {
-    label: "Headless Storefront + Checkout",
-    prompt:
-      "Generate a high-conversion headless storefront with region-aware pricing, tax calculation, and Stripe checkout.",
+    slug: "ded-studio",
+    name: "DED Studio",
+    tagline: "Professional screen recording & studio suite",
+    description:
+      "Ultra-smooth studio capture, cursor motion polishing, and lossless production export built for makers and engineering teams.",
+    category: "Desktop & AI Apps",
+    href: "https://deadstudio.deducia.com",
+    external: true,
+    storeUrl: "https://apps.microsoft.com/detail/9p8v09h9g2sj",
+    storeLabel: "Microsoft Store",
+    secondaryUrl: "https://deadstudio.deducia.com",
+    secondaryLabel: "deadstudio.deducia.com",
+    highlights: [
+      "Hardware-accelerated 60fps capture with cinematic zoom motion",
+      "Minimalist dark glass editor engineered for crisp product demos",
+      "Available via web studio and official Microsoft Store package",
+    ],
+    badge: "Studio Suite",
   },
   {
-    label: "B2B Wholesale Portal",
-    prompt:
-      "Create a B2B corporate ordering portal with company spending limits, custom catalogs, and Request-for-Quote workflows.",
+    slug: "agent-ded",
+    name: "Agent DED",
+    tagline: "Autonomous AI coding & orchestration agent",
+    description:
+      "Task-driven autonomous engineering runtime that plans, edits, builds, and verifies multi-file software repositories.",
+    category: "Desktop & AI Apps",
+    href: "/projects/agent-ded",
+    storeUrl: "https://apps.microsoft.com/search/publisher?name=Deducia%2C+Inc.",
+    storeLabel: "Microsoft Store",
+    highlights: [
+      "Deterministic multi-step build, lint, and verification workflows",
+      "Zero-drift sandbox execution with structured artifact checkpoints",
+      "Published officially by Deducia, Inc. on Microsoft Store",
+    ],
+    badge: "Autonomous Agent",
   },
   {
-    label: "Omnichannel Order Engine",
-    prompt:
-      "Architect a multi-warehouse order management system with live inventory reservations and returns automation.",
+    slug: "ecommerce",
+    name: "Deducia E-Commerce",
+    tagline: "Composable enterprise headless commerce platform",
+    description:
+      "Modular storefronts, native multi-region currencies & tax rules, multi-warehouse OMS, and B2B procurement workflows.",
+    category: "Enterprise Solutions",
+    href: "/ecommerce",
+    highlights: [
+      "Headless Next.js storefront with live multi-region price lists",
+      "ACID saga order workflows across inventory & payment gateways",
+      "Native B2B company hierarchies, spending limits, and RFQ",
+    ],
+    badge: "Enterprise",
   },
+  {
+    slug: "treemy",
+    name: "Treemy",
+    tagline: "Decentralized social & community workspace",
+    description:
+      "Open community publishing and federated creator networks designed around portable identity and noise-free conversations.",
+    category: "Cloud Platforms",
+    href: "https://treemy.online",
+    external: true,
+    secondaryUrl: "https://treemy.online",
+    secondaryLabel: "treemy.online",
+    highlights: [
+      "Real-time community spaces with portable social graphs",
+      "Zero ad-tracker architecture with creator-owned moderation",
+      "Instant deployment for collectives, campuses, and dev teams",
+    ],
+    badge: "Cloud Platform",
+  },
+  {
+    slug: "jobx",
+    name: "JobX",
+    tagline: "AI-powered career & hiring platform",
+    description:
+      "Transparent technical matching connecting builders and engineering teams through verified work portfolios and smart screening.",
+    category: "Cloud Platforms",
+    href: "https://jobx.space",
+    external: true,
+    secondaryUrl: "https://jobx.space",
+    secondaryLabel: "jobx.space",
+    highlights: [
+      "Semantic skill matching paired with verified repository proof",
+      "Streamlined candidate pipelines for fast-moving startups",
+      "Direct founder and hiring-manager collaboration loops",
+    ],
+    badge: "Career Network",
+  },
+];
+
+export function getServiceBySlug(slug: string): ServiceItem | undefined {
+  return DEDUCIA_SERVICES.find((item) => item.slug === slug);
+}
+
+export const PROMPT_PLACEHOLDERS = [
+  "Ask Deducia to build a full-stack application...",
+  "Attach an image or spec document and describe what to ship...",
+  "Turn a rough product idea into production software...",
 ];
 
 export const VOICE_LANGUAGES: VoiceLanguageOption[] = [

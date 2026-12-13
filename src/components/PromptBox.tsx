@@ -5,21 +5,29 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUp,
   ChevronDown,
+  FileText,
   Globe,
+  Image as ImageIcon,
   Mic,
   Plus,
-  Sparkles,
   Square,
+  X,
 } from "lucide-react";
 import {
   PROMPT_PLACEHOLDERS,
-  QUICK_PROMPT_TEMPLATES,
   VOICE_LANGUAGES,
   type VoiceLanguageOption,
 } from "@/config/navigation";
 import { useAuthModal } from "@/context/AuthModalContext";
 
 const AGENT_MODES = ["Agent", "Architect", "Builder", "Deploy"] as const;
+const ALLOWED_DOC_EXTENSIONS = [".pdf", ".doc", ".docx", ".txt", ".md", ".csv", ".json"];
+
+interface AttachedFile {
+  id: string;
+  name: string;
+  kind: "image" | "document";
+}
 
 interface SpeechRecognitionResultAlternativeLike {
   transcript: string;
@@ -62,22 +70,34 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
+function classifyAllowedFile(file: File): "image" | "document" | null {
+  if (file.type.startsWith("image/")) {
+    return "image";
+  }
+  const lower = file.name.toLowerCase();
+  if (ALLOWED_DOC_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+    return "document";
+  }
+  return null;
+}
+
 export function PromptBox() {
   const { openLoginModal, setPendingPrompt } = useAuthModal();
   const [value, setValue] = useState("");
   const [focused, setFocused] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [selectedMode, setSelectedMode] = useState<(typeof AGENT_MODES)[number]>("Agent");
-  const [showTemplates, setShowTemplates] = useState(false);
   const [showModes, setShowModes] = useState(false);
   const [showVoiceLangMenu, setShowVoiceLangMenu] = useState(false);
   const [selectedLang, setSelectedLang] = useState<VoiceLanguageOption>(
     VOICE_LANGUAGES[0]
   );
   const [isListening, setIsListening] = useState(false);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<AttachedFile[]>([]);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const baseTextRef = useRef("");
@@ -96,7 +116,6 @@ export function PromptBox() {
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setShowTemplates(false);
         setShowModes(false);
         setShowVoiceLangMenu(false);
       }
@@ -108,7 +127,7 @@ export function PromptBox() {
   const resizeTextarea = useCallback((element: HTMLTextAreaElement | null) => {
     if (!element) return;
     element.style.height = "auto";
-    element.style.height = `${Math.min(element.scrollHeight, 190)}px`;
+    element.style.height = `${Math.min(element.scrollHeight, 180)}px`;
   }, []);
 
   const stopListening = useCallback(() => {
@@ -116,7 +135,7 @@ export function PromptBox() {
       try {
         recognitionRef.current.stop();
       } catch {
-        // Ignore stop errors if already ended
+        // Ignore stop errors
       }
       recognitionRef.current = null;
     }
@@ -137,11 +156,11 @@ export function PromptBox() {
 
   const startListening = useCallback(
     (langOption: VoiceLanguageOption) => {
-      setVoiceError(null);
+      setNotice(null);
       const Ctor = getSpeechRecognitionCtor();
 
       if (!Ctor) {
-        setVoiceError(
+        setNotice(
           "Voice transcription is unavailable in this browser. Type your prompt above or try Chrome/Edge."
         );
         return;
@@ -193,11 +212,11 @@ export function PromptBox() {
         recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
           const err = event.error || "unknown";
           if (err === "not-allowed" || err === "service-not-allowed") {
-            setVoiceError(
+            setNotice(
               "Microphone access denied. Allow mic permission in browser settings or type directly."
             );
           } else if (err !== "aborted") {
-            setVoiceError(
+            setNotice(
               "Could not capture voice input cleanly. Try speaking again or type your prompt."
             );
           }
@@ -214,7 +233,7 @@ export function PromptBox() {
         recognition.start();
         setIsListening(true);
       } catch {
-        setVoiceError(
+        setNotice(
           "Unable to initialize browser SpeechRecognition. Please type your prompt."
         );
         setIsListening(false);
@@ -224,8 +243,8 @@ export function PromptBox() {
   );
 
   const handleToggleMic = () => {
-    setShowTemplates(false);
     setShowModes(false);
+    setShowVoiceLangMenu(false);
     if (isListening) {
       stopListening();
     } else {
@@ -244,6 +263,51 @@ export function PromptBox() {
     }
   };
 
+  const handleFilePickClick = () => {
+    setShowModes(false);
+    setShowVoiceLangMenu(false);
+    fileInputRef.current?.click();
+  };
+
+  const handleFilesSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = event.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    const accepted: AttachedFile[] = [];
+    let rejectedCount = 0;
+
+    Array.from(fileList).forEach((file) => {
+      const kind = classifyAllowedFile(file);
+      if (kind) {
+        accepted.push({
+          id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
+          name: file.name,
+          kind,
+        });
+      } else {
+        rejectedCount += 1;
+      }
+    });
+
+    if (accepted.length > 0) {
+      setAttachments((prev) => [...prev, ...accepted]);
+    }
+    if (rejectedCount > 0) {
+      setNotice(
+        "Only images and documents (.pdf, .doc, .docx, .txt, .md, .csv, .json) can be attached."
+      );
+    } else {
+      setNotice(null);
+    }
+
+    // Reset input so selecting the same file again still triggers onChange
+    event.target.value = "";
+  };
+
+  const removeAttachment = (id: string) => {
+    setAttachments((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
     const next = event.target.value;
     setValue(next);
@@ -255,12 +319,17 @@ export function PromptBox() {
     if (isListening) {
       stopListening();
     }
-    const finalPrompt = value.trim();
+    const trimmed = value.trim();
+    const attachmentSummary =
+      attachments.length > 0
+        ? `[Files: ${attachments.map((a) => a.name).join(", ")}]`
+        : "";
+    const finalPrompt = [trimmed, attachmentSummary].filter(Boolean).join(" ");
+
     setPendingPrompt(finalPrompt);
-    setShowTemplates(false);
     setShowModes(false);
     setShowVoiceLangMenu(false);
-    openLoginModal(finalPrompt);
+    openLoginModal(finalPrompt, "google-github");
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -270,23 +339,24 @@ export function PromptBox() {
     }
   };
 
-  const applyTemplate = (promptText: string) => {
-    setValue(promptText);
-    setPendingPrompt(promptText);
-    setShowTemplates(false);
-    window.requestAnimationFrame(() => {
-      resizeTextarea(textareaRef.current);
-      textareaRef.current?.focus();
-    });
-  };
-
   return (
-    <div ref={containerRef} className="relative mx-auto w-full max-w-[680px]">
+    <div ref={containerRef} className="relative mx-auto w-full max-w-[660px]">
+      {/* Strict Image & Document Only Hidden Input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/*,.pdf,.doc,.docx,.txt,.md,.csv,.json"
+        onChange={handleFilesSelected}
+        aria-label="Upload images or documents"
+        className="hidden"
+      />
+
       <motion.div
         initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0, scale: focused || isListening ? 1.01 : 1 }}
+        animate={{ opacity: 1, y: 0, scale: focused || isListening ? 1.008 : 1 }}
         transition={{ type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
-        className={`relative rounded-[24px] border bg-[#121216]/88 backdrop-blur-2xl transition-colors ${
+        className={`relative rounded-[22px] border bg-[#101014]/88 backdrop-blur-2xl transition-colors ${
           isListening
             ? "border-[#EC4899]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_28px_80px_rgba(236,72,153,0.22)]"
             : focused
@@ -304,10 +374,9 @@ export function PromptBox() {
               transition={{ duration: 0.18 }}
               className="overflow-hidden border-b border-white/[0.07]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-xs">
-                <div className="flex items-center gap-2.5">
-                  {/* Animated Liquid Pink/Blue Equalizer Bars */}
-                  <div className="flex h-4 items-center gap-0.5" aria-hidden="true">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11.5px]">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-3.5 items-center gap-0.5" aria-hidden="true">
                     {[0.6, 1, 0.75, 0.95, 0.55].map((heightFactor, idx) => (
                       <motion.span
                         key={idx}
@@ -319,7 +388,7 @@ export function PromptBox() {
                           duration: 0.9 + idx * 0.12,
                           ease: "easeInOut",
                         }}
-                        className="h-3.5 w-[2.5px] origin-center rounded-full bg-gradient-to-t from-[#3B82F6] to-[#EC4899]"
+                        className="h-3 w-[2px] origin-center rounded-full bg-gradient-to-t from-[#3B82F6] to-[#EC4899]"
                       />
                     ))}
                   </div>
@@ -333,7 +402,7 @@ export function PromptBox() {
                   <button
                     type="button"
                     onClick={stopListening}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:bg-white/[0.14]"
+                    className="inline-flex h-6 items-center gap-1 rounded-full border border-white/15 bg-white/[0.08] px-2.5 text-[11px] font-medium text-zinc-200 transition hover:bg-white/[0.14]"
                   >
                     <Square className="h-2.5 w-2.5 fill-current" />
                     <span>Stop</span>
@@ -341,7 +410,7 @@ export function PromptBox() {
                   <button
                     type="button"
                     onClick={handleSubmit}
-                    className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#3B82F6] to-[#EC4899] px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:brightness-110"
+                    className="inline-flex h-6 items-center gap-1 rounded-full bg-gradient-to-r from-[#3B82F6] to-[#EC4899] px-2.5 text-[11px] font-semibold text-white shadow-sm transition hover:brightness-110"
                   >
                     <span>Send</span>
                   </button>
@@ -351,8 +420,42 @@ export function PromptBox() {
           )}
         </AnimatePresence>
 
+        {/* Removable Image & Document Attachment Pills */}
+        <AnimatePresence>
+          {attachments.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="flex flex-wrap gap-1.5 px-4 pt-3"
+            >
+              {attachments.map((file) => (
+                <div
+                  key={file.id}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-white/[0.12] bg-white/[0.06] pl-2.5 pr-1.5 text-[11.5px] text-zinc-200"
+                >
+                  {file.kind === "image" ? (
+                    <ImageIcon className="h-3.5 w-3.5 text-blue-300" strokeWidth={1.5} />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5 text-pink-300" strokeWidth={1.5} />
+                  )}
+                  <span className="max-w-[160px] truncate">{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeAttachment(file.id)}
+                    aria-label={`Remove ${file.name}`}
+                    className="flex h-4 w-4 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/15 hover:text-white"
+                  >
+                    <X className="h-2.5 w-2.5" strokeWidth={1.75} />
+                  </button>
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Input Textarea */}
-        <div className="relative px-5 pt-4 pb-2">
+        <div className="relative px-4 pt-3.5 pb-1.5">
           <textarea
             ref={textareaRef}
             rows={1}
@@ -363,72 +466,36 @@ export function PromptBox() {
             onKeyDown={handleKeyDown}
             placeholder={PROMPT_PLACEHOLDERS[placeholderIndex]}
             aria-label="Ask Deducia prompt"
-            className="min-h-[42px] max-h-[190px] w-full resize-none bg-transparent text-[15.5px] leading-relaxed text-white placeholder:text-zinc-400 focus:outline-none"
+            className="min-h-[38px] max-h-[180px] w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-white placeholder:text-zinc-400 focus:outline-none"
           />
         </div>
 
-        {/* Bottom Control Row */}
-        <div className="flex items-center justify-between px-4 pb-3.5 pt-1">
-          {/* Left Quick-Template Button */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setShowTemplates((prev) => !prev);
-                setShowModes(false);
-                setShowVoiceLangMenu(false);
-              }}
-              aria-label="Quick prompt templates"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/[0.08] hover:text-white"
-            >
-              <Plus className="h-[18px] w-[18px]" />
-            </button>
-
-            <AnimatePresence>
-              {showTemplates && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                  transition={{ type: "spring", stiffness: 300, damping: 26 }}
-                  className="absolute bottom-11 left-0 z-30 w-72 rounded-2xl border border-white/[0.12] bg-[#101014]/95 p-2 shadow-2xl backdrop-blur-2xl"
-                >
-                  <div className="px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                    Quick Starters
-                  </div>
-                  <div className="space-y-1">
-                    {QUICK_PROMPT_TEMPLATES.map((tpl) => (
-                      <button
-                        key={tpl.label}
-                        type="button"
-                        onClick={() => applyTemplate(tpl.prompt)}
-                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs text-zinc-200 transition hover:bg-white/[0.08]"
-                      >
-                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
-                        <span className="truncate">{tpl.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+        {/* Slim Bottom Control Row */}
+        <div className="flex items-center justify-between px-3 pb-3 pt-1">
+          {/* Left `+` Direct Image & Document Upload Trigger */}
+          <button
+            type="button"
+            onClick={handleFilePickClick}
+            aria-label="Attach image or document"
+            title="Attach image or document"
+            className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/[0.08] hover:text-white"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.5} />
+          </button>
 
           {/* Right Controls: Agent Selector, Language Pill, Voice Mic, Submit */}
           <div className="flex items-center gap-1.5">
-            {/* Agent Mode Pill */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => {
                   setShowModes((prev) => !prev);
-                  setShowTemplates(false);
                   setShowVoiceLangMenu(false);
                 }}
-                className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium text-blue-300 transition hover:bg-white/[0.07]"
+                className="flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-blue-300 transition hover:bg-white/[0.07]"
               >
                 <span>{selectedMode}</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-80" />
+                <ChevronDown className="h-3 w-3 opacity-80" strokeWidth={1.5} />
               </button>
 
               <AnimatePresence>
@@ -438,7 +505,7 @@ export function PromptBox() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ type: "spring", stiffness: 300, damping: 26 }}
-                    className="absolute bottom-10 right-0 z-30 w-36 rounded-xl border border-white/[0.12] bg-[#101014]/95 p-1.5 shadow-2xl backdrop-blur-2xl"
+                    className="absolute bottom-9 right-0 z-30 w-32 rounded-xl border border-white/[0.12] bg-[#0B0B0E]/95 p-1 shadow-2xl backdrop-blur-2xl"
                   >
                     {AGENT_MODES.map((mode) => (
                       <button
@@ -448,7 +515,7 @@ export function PromptBox() {
                           setSelectedMode(mode);
                           setShowModes(false);
                         }}
-                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                        className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-[12px] transition ${
                           selectedMode === mode
                             ? "bg-blue-500/20 text-blue-200"
                             : "text-zinc-300 hover:bg-white/[0.07]"
@@ -468,18 +535,17 @@ export function PromptBox() {
                 type="button"
                 onClick={() => {
                   setShowVoiceLangMenu((prev) => !prev);
-                  setShowTemplates(false);
                   setShowModes(false);
                 }}
                 aria-label="Select voice input language"
                 title="Voice language (Auto / EN / हिंदी / Any)"
-                className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition ${
+                className={`flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition ${
                   isListening || selectedLang.id !== "auto"
                     ? "border-[#EC4899]/35 bg-[#EC4899]/15 text-pink-200"
                     : "border-white/[0.08] bg-white/[0.04] text-zinc-400 hover:border-white/20 hover:text-zinc-200"
                 }`}
               >
-                <Globe className="h-3 w-3" />
+                <Globe className="h-3 w-3" strokeWidth={1.5} />
                 <span>{selectedLang.shortLabel}</span>
               </button>
 
@@ -490,9 +556,9 @@ export function PromptBox() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 4, scale: 0.97 }}
                     transition={{ type: "spring", stiffness: 300, damping: 26 }}
-                    className="absolute bottom-10 right-0 z-30 max-h-60 w-52 overflow-y-auto rounded-2xl border border-white/[0.12] bg-[#101014]/95 p-1.5 shadow-2xl backdrop-blur-2xl"
+                    className="absolute bottom-9 right-0 z-30 max-h-56 w-48 overflow-y-auto rounded-xl border border-white/[0.12] bg-[#0B0B0E]/95 p-1 shadow-2xl backdrop-blur-2xl"
                   >
-                    <div className="px-2.5 py-1 text-[10.5px] font-medium uppercase tracking-wider text-zinc-500">
+                    <div className="px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                       Voice Language
                     </div>
                     {VOICE_LANGUAGES.map((opt) => (
@@ -500,7 +566,7 @@ export function PromptBox() {
                         key={opt.id}
                         type="button"
                         onClick={() => handleLanguageSelect(opt)}
-                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition ${
+                        className={`flex h-7 w-full items-center justify-between rounded-lg px-2.5 text-left text-[11.5px] transition ${
                           selectedLang.id === opt.id
                             ? "bg-gradient-to-r from-[#3B82F6]/20 to-[#EC4899]/20 text-white"
                             : "text-zinc-300 hover:bg-white/[0.07]"
@@ -517,12 +583,12 @@ export function PromptBox() {
               </AnimatePresence>
             </div>
 
-            {/* Multilingual Voice Microphone Button with Liquid Waveform Ring */}
+            {/* Voice Microphone Button */}
             <div className="relative flex items-center justify-center">
               {isListening && (
                 <motion.span
                   aria-hidden="true"
-                  animate={{ scale: [1, 1.45, 1], opacity: [0.75, 0.15, 0.75] }}
+                  animate={{ scale: [1, 1.4, 1], opacity: [0.75, 0.15, 0.75] }}
                   transition={{ repeat: Infinity, duration: 1.4, ease: "easeInOut" }}
                   className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] blur-[2px]"
                 />
@@ -534,13 +600,13 @@ export function PromptBox() {
                   isListening ? "Stop voice input" : "Start multilingual voice input"
                 }
                 aria-pressed={isListening}
-                className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full transition ${
+                className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full transition ${
                   isListening
-                    ? "bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] text-white shadow-[0_0_22px_rgba(236,72,153,0.55)]"
+                    ? "bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] text-white shadow-[0_0_18px_rgba(236,72,153,0.5)]"
                     : "text-zinc-400 hover:bg-white/[0.08] hover:text-white"
                 }`}
               >
-                <Mic className="h-4 w-4" />
+                <Mic className="h-[15px] w-[15px]" strokeWidth={1.5} />
               </button>
             </div>
 
@@ -549,31 +615,31 @@ export function PromptBox() {
               type="button"
               onClick={handleSubmit}
               aria-label="Submit prompt"
-              className={`ml-0.5 flex h-8 w-8 items-center justify-center rounded-full transition-all ${
-                value.trim().length > 0
-                  ? "bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] text-white shadow-[0_0_22px_rgba(236,72,153,0.45)] hover:brightness-110"
+              className={`ml-0.5 flex h-7 w-7 items-center justify-center rounded-full transition-all ${
+                value.trim().length > 0 || attachments.length > 0
+                  ? "bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] text-white shadow-[0_0_20px_rgba(236,72,153,0.45)] hover:brightness-110"
                   : "border border-white/[0.1] bg-white/[0.08] text-zinc-200 hover:border-white/25 hover:bg-gradient-to-tr hover:from-[#3B82F6] hover:to-[#EC4899] hover:text-white"
               }`}
             >
-              <ArrowUp className="h-4 w-4 stroke-[2.25]" />
+              <ArrowUp className="h-3.5 w-3.5" strokeWidth={2} />
             </button>
           </div>
         </div>
       </motion.div>
 
-      {/* Graceful Inline Voice Fallback Tooltip */}
+      {/* Inline Fallback / Validation Notice */}
       <AnimatePresence>
-        {voiceError && (
+        {notice && (
           <motion.div
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 4 }}
-            className="mt-2.5 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.12] bg-[#0B0B0E]/90 px-4 py-2 text-xs text-zinc-300 shadow-xl backdrop-blur-xl"
+            className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-white/[0.12] bg-[#0B0B0E]/92 px-3.5 py-2 text-[11.5px] text-zinc-300 shadow-xl backdrop-blur-xl"
           >
-            <span>{voiceError}</span>
+            <span>{notice}</span>
             <button
               type="button"
-              onClick={() => setVoiceError(null)}
+              onClick={() => setNotice(null)}
               className="shrink-0 font-medium text-pink-300 hover:text-pink-200"
             >
               Dismiss

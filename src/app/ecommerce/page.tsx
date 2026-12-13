@@ -136,17 +136,17 @@ export default function EcommercePage() {
 
   return (
     <PageFrame
-      badge="Deducia Products · E-Commerce"
+      badge="Enterprise Solutions · E-Commerce"
       title="Composable Enterprise E-Commerce, Ready to Launch."
       subtitle="Deploy headless storefronts, native multi-region carts, multi-warehouse order orchestration, and B2B procurement workflows in minutes."
       action={
         <button
           type="button"
           onClick={handleLaunchClick}
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#3B82F6] via-[#8B5CF6] to-[#EC4899] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_0_28px_rgba(236,72,153,0.32)] transition hover:brightness-110"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#3B82F6] via-[#8B5CF6] to-[#EC4899] px-4 text-[12px] font-semibold text-white shadow-[0_0_24px_rgba(236,72,153,0.28)] transition hover:brightness-110"
         >
           <span>Launch E-Commerce Store</span>
-          <ArrowUpRight className="h-4 w-4 stroke-[2.25]" />
+          <ArrowUpRight className="h-3.5 w-3.5 stroke-[2]" />
         </button>
       }
     >

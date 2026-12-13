@@ -11,17 +11,16 @@ interface MeshCanvasProps {
 export function MeshCanvas({ children, className = "" }: MeshCanvasProps) {
   return (
     <motion.div
-      initial={{ opacity: 0.92, scale: 0.995 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
-      className={`relative overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#090d16] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_80px_rgba(0,0,0,0.85)] ${className}`}
+      initial={{ opacity: 0.94 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25 }}
+      className={`relative min-h-full overflow-hidden bg-[#090d16] ${className}`}
     >
       {/* Blue-Above to Pinkish-Below Luminous Atmospheric Mesh */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        {/* Base midnight-indigo to electric-blue to rose-pink foundation */}
         <div
           className="absolute inset-0"
           style={{
@@ -30,7 +29,7 @@ export function MeshCanvas({ children, className = "" }: MeshCanvasProps) {
           }}
         />
 
-        {/* Upper-left luminous royal blue aura */}
+        {/* Upper-left royal blue aura */}
         <div
           className="absolute -left-[14%] top-[6%] h-[56%] w-[72%] rounded-full opacity-95 blur-[110px]"
           style={{
@@ -39,7 +38,7 @@ export function MeshCanvas({ children, className = "" }: MeshCanvasProps) {
           }}
         />
 
-        {/* Upper-right bright electric blue bloom */}
+        {/* Upper-right electric blue bloom */}
         <div
           className="absolute -right-[12%] top-[4%] h-[58%] w-[68%] rounded-full opacity-90 blur-[115px]"
           style={{
@@ -48,7 +47,7 @@ export function MeshCanvas({ children, className = "" }: MeshCanvasProps) {
           }}
         />
 
-        {/* Center indigo-violet horizon bridge */}
+        {/* Center indigo bridge */}
         <div
           className="absolute left-[18%] top-[28%] h-[40%] w-[64%] rounded-full opacity-80 blur-[100px]"
           style={{
@@ -66,7 +65,7 @@ export function MeshCanvas({ children, className = "" }: MeshCanvasProps) {
           }}
         />
 
-        {/* Lower-right glowing rose-magenta bloom */}
+        {/* Lower-right rose-magenta bloom */}
         <div
           className="absolute -right-[10%] top-[48%] h-[66%] w-[72%] rounded-full opacity-95 blur-[115px]"
           style={{
@@ -75,7 +74,7 @@ export function MeshCanvas({ children, className = "" }: MeshCanvasProps) {
           }}
         />
 
-        {/* Deep midnight-indigo top edge vignette so pure white headline pops cleanly */}
+        {/* Deep midnight-indigo top edge vignette */}
         <div
           className="absolute inset-x-0 top-0 h-[42%]"
           style={{
@@ -93,7 +92,7 @@ export function MeshCanvas({ children, className = "" }: MeshCanvasProps) {
           }}
         />
 
-        {/* Silky analog SVG noise grain to prevent gradient banding */}
+        {/* SVG noise grain overlay */}
         <svg
           className="absolute inset-0 h-full w-full opacity-[0.04] mix-blend-overlay"
           xmlns="http://www.w3.org/2000/svg"

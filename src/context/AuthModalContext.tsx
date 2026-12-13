@@ -4,11 +4,14 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 
 const STORAGE_KEY = "deducia_pending_prompt";
 
+export type LoginModalMode = "google-github" | "google-apple";
+
 interface AuthModalContextValue {
   isLoginModalOpen: boolean;
+  authMode: LoginModalMode;
   pendingPrompt: string;
   setPendingPrompt: (prompt: string) => void;
-  openLoginModal: (prompt?: string) => void;
+  openLoginModal: (prompt?: string, mode?: LoginModalMode) => void;
   closeLoginModal: () => void;
 }
 
@@ -16,6 +19,7 @@ const AuthModalContext = createContext<AuthModalContextValue | null>(null);
 
 export function AuthModalProvider({ children }: { children: React.ReactNode }) {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<LoginModalMode>("google-github");
   const [pendingPrompt, setPendingPromptState] = useState("");
 
   useEffect(() => {
@@ -43,10 +47,11 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const openLoginModal = useCallback(
-    (prompt?: string) => {
+    (prompt?: string, mode: LoginModalMode = "google-github") => {
       if (typeof prompt === "string") {
         setPendingPrompt(prompt);
       }
+      setAuthMode(mode);
       setIsLoginModalOpen(true);
     },
     [setPendingPrompt]
@@ -60,6 +65,7 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     <AuthModalContext.Provider
       value={{
         isLoginModalOpen,
+        authMode,
         pendingPrompt,
         setPendingPrompt,
         openLoginModal,

@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-instrument-sans), var(--font-plus-jakarta), ui-sans-serif, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
   color-scheme: dark;
   --deducia-outer: #000000;
-  --deducia-surface: #0b0b0d;
-  --deducia-card: #121216;
+  --deducia-surface: #09090b;
+  --deducia-card: #0e0e12;
   --deducia-border: rgba(255, 255, 255, 0.08);
 }
 
@@ -18,15 +19,24 @@ body {
   background-color: #000000;
   color: #ffffff;
   font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
-/* Liquid-crystal dark scrollbar */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+}
+
+/* Ultra-slim liquid-crystal scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -39,5 +49,5 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.28);
 }

@@ -1,23 +1,31 @@
+"use client";
+
 import React from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
 import { PageFrame } from "@/components/PageFrame";
 import { BRAND_CONFIG } from "@/config/navigation";
 
-const SECTIONS = [
+const PRIVACY_SECTIONS = [
   {
-    title: "1. Direct Authentication & OAuth Data",
-    body: `${BRAND_CONFIG.company} authenticates users exclusively via direct Google and GitHub OAuth endpoints. We collect only the minimum profile details (name, primary email, and avatar URL) required to provision your workspace at app.deducia.com.`,
+    index: "01",
+    title: "Direct Authentication & Minimal Profile Data",
+    body: `${BRAND_CONFIG.company} authenticates accounts via direct Google, GitHub, and Apple OAuth flows. Only the minimal identity fields (name, email, and avatar) required to provision app.deducia.com are requested.`,
   },
   {
-    title: "2. Prompt, Voice & Session State",
-    body: "Prompts typed or spoken into Deducia.com are temporarily stored in your browser session (sessionStorage) solely to preserve your request across OAuth sign-in before handing off to your workspace. Browser speech recognition runs locally/via your browser engine without background audio recording.",
+    index: "02",
+    title: "Prompt, File & Speech State",
+    body: "Prompts and attached image/document references stay within browser session storage strictly to hand off your context across OAuth sign-in.",
   },
   {
-    title: "3. Storefront & Workspace Ownership",
-    body: "Applications and E-Commerce storefronts generated inside your Deducia workspace belong to you, with clean exports and strict tenant isolation.",
+    index: "03",
+    title: "Zero Background Telemetry on Local Desktop Apps",
+    body: "Deducia AI, DED Studio, and Agent DED operate locally on your machine without hidden telemetry harvesting your personal recordings or local codebases.",
   },
   {
-    title: "4. Data Deletion & Portability",
-    body: "You may export your workspace artifacts or request immediate account deletion at any time by contacting privacy@deducia.com.",
+    index: "04",
+    title: "Data Export & Deletion",
+    body: `Email ${BRAND_CONFIG.contactEmail} at any time to request account export or complete deletion.`,
   },
 ];
 
@@ -26,19 +34,43 @@ export default function PrivacyPage() {
     <PageFrame
       badge="Privacy Policy"
       title={`Privacy Policy — ${BRAND_CONFIG.company}`}
-      subtitle="Effective December 2026. Clear, minimal data practices across Deducia.com and app.deducia.com."
+      subtitle="Effective December 2026. Transparent, minimal data practices across Deducia.com and desktop apps."
+      action={
+        <Link
+          href="/terms"
+          className="inline-flex h-8 items-center rounded-full border border-white/[0.12] bg-white/[0.04] px-3.5 text-[12px] font-medium text-zinc-200 backdrop-blur-xl transition hover:border-white/25 hover:text-white"
+        >
+          Terms &amp; Policies
+        </Link>
+      }
     >
       <div className="space-y-4">
-        {SECTIONS.map((sec) => (
-          <section
-            key={sec.title}
-            className="rounded-2xl border border-white/[0.08] bg-[#111115]/90 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+        {PRIVACY_SECTIONS.map((sec, idx) => (
+          <motion.section
+            key={sec.index}
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{
+              type: "spring",
+              stiffness: 260,
+              damping: 28,
+              delay: idx * 0.03,
+            }}
+            className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl"
           >
-            <h2 className="text-base font-semibold text-white">{sec.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono text-[11px] font-medium text-pink-300">
+                {sec.index}
+              </span>
+              <h2 className="font-heading text-[15.5px] font-semibold text-white">
+                {sec.title}
+              </h2>
+            </div>
+            <p className="mt-2.5 text-[13px] leading-relaxed text-zinc-400">
               {sec.body}
             </p>
-          </section>
+          </motion.section>
         ))}
       </div>
     </PageFrame>

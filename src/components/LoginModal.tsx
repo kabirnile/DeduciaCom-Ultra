@@ -11,7 +11,7 @@ import { buildDirectOAuthUrl, type OAuthProvider } from "@/lib/auth";
 
 function GoogleIcon() {
   return (
-    <svg className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="h-[16px] w-[16px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#4285F4"
         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -35,7 +35,7 @@ function GoogleIcon() {
 function GitHubIcon() {
   return (
     <svg
-      className="h-[18px] w-[18px] shrink-0 fill-current"
+      className="h-[16px] w-[16px] shrink-0 fill-current"
       viewBox="0 0 24 24"
       aria-hidden="true"
     >
@@ -48,9 +48,24 @@ function GitHubIcon() {
   );
 }
 
+function AppleIcon() {
+  return (
+    <svg
+      className="h-[16px] w-[16px] shrink-0 fill-current"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+    </svg>
+  );
+}
+
 export function LoginModal() {
-  const { isLoginModalOpen, pendingPrompt, closeLoginModal } = useAuthModal();
-  const [loadingProvider, setLoadingProvider] = useState<OAuthProvider | null>(null);
+  const { isLoginModalOpen, authMode, pendingPrompt, closeLoginModal } =
+    useAuthModal();
+  const [loadingProvider, setLoadingProvider] = useState<OAuthProvider | null>(
+    null
+  );
   const [statusToast, setStatusToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -85,6 +100,8 @@ export function LoginModal() {
     window.location.assign(oauthUrl);
   };
 
+  const isAppleMode = authMode === "google-apple";
+
   return (
     <AnimatePresence>
       {isLoginModalOpen && (
@@ -95,65 +112,65 @@ export function LoginModal() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
           onClick={closeLoginModal}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.92, y: 16, filter: "blur(6px)" }}
+            initial={{ opacity: 0, scale: 0.93, y: 14, filter: "blur(6px)" }}
             animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, scale: 0.94, y: 10, filter: "blur(6px)" }}
+            exit={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(6px)" }}
             transition={{ type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
             onClick={(event) => event.stopPropagation()}
-            className="relative w-full max-w-[440px] overflow-hidden rounded-[24px] border border-white/[0.12] bg-[#0B0B0E]/90 p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_36px_96px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+            className="relative w-full max-w-[420px] overflow-hidden rounded-[22px] border border-white/[0.12] bg-[#0B0B0E]/92 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_36px_96px_rgba(0,0,0,0.88)] backdrop-blur-2xl"
           >
-            {/* Specular Blue-to-Pink Rim Glow */}
+            {/* Top Specular Rim Glow */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-[#3B82F6]/85 via-[#A855F7]/80 to-[#EC4899]/85"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-24 left-1/2 h-44 w-72 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#3B82F6]/20 via-[#A855F7]/20 to-[#EC4899]/20 blur-3xl"
+              className="pointer-events-none absolute -top-24 left-1/2 h-40 w-64 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#3B82F6]/20 via-[#A855F7]/20 to-[#EC4899]/20 blur-3xl"
             />
 
-            {/* Explicit Close Button */}
+            {/* Close Button */}
             <button
               type="button"
               onClick={closeLoginModal}
               aria-label="Close login modal"
-              className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.06] text-zinc-400 transition hover:bg-white/[0.14] hover:text-white"
+              className="absolute right-4 top-4 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.06] text-zinc-400 transition hover:bg-white/[0.14] hover:text-white"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" strokeWidth={1.5} />
             </button>
 
-            {/* Header */}
+            {/* Centered Glowing Deducia Emblem & Title */}
             <div className="relative z-10 flex flex-col items-center text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.12] bg-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl">
+              <div className="relative mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.15] bg-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_0_28px_rgba(59,130,246,0.22)] backdrop-blur-xl">
                 <Image
                   src={BRAND_CONFIG.logoPath}
                   alt="Deducia logo"
-                  width={34}
-                  height={34}
-                  className="h-[34px] w-[34px] object-contain"
+                  width={28}
+                  height={28}
+                  className="h-7 w-7 object-contain"
                 />
               </div>
 
               <h2
                 id="deducia-login-title"
-                className="text-[22px] font-semibold tracking-tight text-white"
+                className="font-heading text-[20px] font-semibold tracking-tight text-white"
               >
                 Welcome to Deducia
               </h2>
-              <p className="mt-1.5 text-sm text-zinc-400">
+              <p className="mt-1 text-[12.5px] text-zinc-400">
                 Sign in to continue to{" "}
                 <span className="font-medium text-zinc-200">app.deducia.com</span>
               </p>
 
               {/* Prompt Preview Pill */}
               {pendingPrompt.trim().length > 0 && (
-                <div className="mt-4 flex max-w-full items-center gap-2 rounded-full border border-[#EC4899]/30 bg-gradient-to-r from-[#3B82F6]/15 to-[#EC4899]/15 px-3.5 py-1.5 text-xs text-zinc-100 backdrop-blur-md">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#F472B6]" />
+                <div className="mt-3.5 flex max-w-full items-center gap-1.5 rounded-full border border-[#EC4899]/30 bg-gradient-to-r from-[#3B82F6]/15 to-[#EC4899]/15 px-3 py-1 text-[11.5px] text-zinc-100 backdrop-blur-md">
+                  <Sparkles className="h-3 w-3 shrink-0 text-[#F472B6]" />
                   <span className="truncate">
                     Prompt: &ldquo;{pendingPrompt.trim()}&rdquo;
                   </span>
@@ -161,35 +178,53 @@ export function LoginModal() {
               )}
             </div>
 
-            {/* Strictly 2 Horizontal OAuth Buttons in One Row */}
-            <div className="relative z-10 mt-7 grid grid-cols-2 gap-3">
+            {/* Strictly Two Horizontal Buttons in One Row */}
+            <div className="relative z-10 mt-6 grid grid-cols-2 gap-3">
               <button
                 type="button"
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuthLogin("google")}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-[13.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loadingProvider === "google" ? (
                   <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
                 ) : (
                   <GoogleIcon />
                 )}
-                <span className="whitespace-nowrap">Login with Google</span>
+                <span className="whitespace-nowrap">
+                  {isAppleMode ? "Continue with Google" : "Login with Google"}
+                </span>
               </button>
 
-              <button
-                type="button"
-                disabled={loadingProvider !== null}
-                onClick={() => handleOAuthLogin("github")}
-                className="flex h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-[13.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loadingProvider === "github" ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
-                ) : (
-                  <GitHubIcon />
-                )}
-                <span className="whitespace-nowrap">Login with GitHub</span>
-              </button>
+              {isAppleMode ? (
+                <button
+                  type="button"
+                  disabled={loadingProvider !== null}
+                  onClick={() => handleOAuthLogin("apple")}
+                  className="flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loadingProvider === "apple" ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
+                  ) : (
+                    <AppleIcon />
+                  )}
+                  <span className="whitespace-nowrap">Continue with Apple</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={loadingProvider !== null}
+                  onClick={() => handleOAuthLogin("github")}
+                  className="flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loadingProvider === "github" ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
+                  ) : (
+                    <GitHubIcon />
+                  )}
+                  <span className="whitespace-nowrap">Login with GitHub</span>
+                </button>
+              )}
             </div>
 
             {/* Inline Glass Status Toast */}
@@ -200,17 +235,17 @@ export function LoginModal() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 4 }}
                   transition={{ type: "spring", stiffness: 280, damping: 26 }}
-                  className="relative z-10 mt-4 flex items-start gap-2.5 rounded-xl border border-[#3B82F6]/35 bg-gradient-to-r from-[#3B82F6]/15 to-[#EC4899]/10 px-3.5 py-2.5 text-left text-xs leading-relaxed text-blue-100 backdrop-blur-xl"
+                  className="relative z-10 mt-4 flex items-start gap-2 rounded-xl border border-[#3B82F6]/35 bg-gradient-to-r from-[#3B82F6]/15 to-[#EC4899]/10 px-3 py-2 text-left text-[11.5px] leading-relaxed text-blue-100 backdrop-blur-xl"
                 >
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#60A5FA]" />
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
                   <span>{statusToast}</span>
                 </motion.div>
               )}
             </AnimatePresence>
 
             {/* Legal Caption */}
-            <p className="relative z-10 mt-6 text-center text-[11.5px] leading-relaxed text-zinc-500">
-              By continuing, you agree to Deducia&apos;s{" "}
+            <p className="relative z-10 mt-5 text-center text-[11px] leading-relaxed text-zinc-500">
+              By continuing, you agree to Deducia, Inc.&apos;s{" "}
               <Link
                 href="/terms"
                 onClick={closeLoginModal}

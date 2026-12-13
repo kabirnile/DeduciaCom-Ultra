@@ -1,8 +1,9 @@
-export type OAuthProvider = "google" | "github";
+export type OAuthProvider = "google" | "github" | "apple";
 
 export interface DirectOAuthConfig {
   googleClientId: string;
   githubClientId: string;
+  appleClientId: string;
   appRedirectUrl: string;
 }
 
@@ -10,6 +11,7 @@ export function getDirectOAuthConfig(): DirectOAuthConfig {
   return {
     googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || "",
     githubClientId: process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID?.trim() || "",
+    appleClientId: process.env.NEXT_PUBLIC_APPLE_CLIENT_ID?.trim() || "",
     appRedirectUrl:
       process.env.NEXT_PUBLIC_APP_REDIRECT_URL?.trim() || "https://app.deducia.com",
   };
@@ -17,9 +19,9 @@ export function getDirectOAuthConfig(): DirectOAuthConfig {
 
 export function isDirectOAuthConfigured(provider: OAuthProvider): boolean {
   const cfg = getDirectOAuthConfig();
-  return provider === "google"
-    ? cfg.googleClientId.length > 0
-    : cfg.githubClientId.length > 0;
+  if (provider === "google") return cfg.googleClientId.length > 0;
+  if (provider === "github") return cfg.githubClientId.length > 0;
+  return cfg.appleClientId.length > 0;
 }
 
 export function buildDirectOAuthUrl(
@@ -51,6 +53,18 @@ export function buildDirectOAuthUrl(
       state: statePayload,
     });
     return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+  }
+
+  if (provider === "apple") {
+    const params = new URLSearchParams({
+      client_id: cfg.appleClientId,
+      redirect_uri: callbackUri,
+      response_type: "code",
+      scope: "name email",
+      response_mode: "form_post",
+      state: statePayload,
+    });
+    return `https://appleid.apple.com/auth/authorize?${params.toString()}`;
   }
 
   const params = new URLSearchParams({
