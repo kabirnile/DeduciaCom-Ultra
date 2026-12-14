@@ -7,12 +7,14 @@ import { ArrowUpRight, Mail } from "lucide-react";
 import {
   BRAND_CONFIG,
   MICROSOFT_STORE_PRODUCTS,
-  SIDEBAR_NAV_ITEMS,
+  SIDEBAR_BOTTOM_ITEMS,
+  SIDEBAR_TOP_ITEMS,
 } from "@/config/navigation";
 import { useAuthModal } from "@/context/AuthModalContext";
 
 export function Footer() {
   const { openLoginModal } = useAuthModal();
+  const navLinks = [...SIDEBAR_TOP_ITEMS, ...SIDEBAR_BOTTOM_ITEMS];
 
   return (
     <footer className="mt-14 border-t border-white/[0.08] bg-[#000000]/80 px-5 py-10 sm:px-8">
@@ -57,7 +59,7 @@ export function Footer() {
             Navigation
           </div>
           <ul className="space-y-1.5">
-            {SIDEBAR_NAV_ITEMS.map((item) => (
+            {navLinks.map((item) => (
               <li key={item.id}>
                 <Link
                   href={item.href}

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <linearGradient id="lmsBg" x1="0" y1="0" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#090D18"/>
+      <stop offset="0.6" stop-color="#141529"/>
+      <stop offset="1" stop-color="#221024"/>
+    </linearGradient>
+    <linearGradient id="lmsBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#EC4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" rx="20" fill="url(#lmsBg)"/>
+  <rect x="44" y="40" width="712" height="420" rx="18" fill="#0B0C11" stroke="rgba(255,255,255,0.12)"/>
+  <rect x="64" y="64" width="200" height="372" rx="14" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
+  <text x="82" y="96" fill="#FFFFFF" font-family="sans-serif" font-size="13" font-weight="600">Curriculum Modules</text>
+  <rect x="80" y="114" width="168" height="36" rx="8" fill="rgba(59,130,246,0.18)" stroke="rgba(59,130,246,0.4)"/>
+  <text x="94" y="136" fill="#DBEAFE" font-family="sans-serif" font-size="11.5" font-weight="600">01 · System Architecture</text>
+  <rect x="80" y="160" width="168" height="36" rx="8" fill="rgba(255,255,255,0.04)"/>
+  <text x="94" y="182" fill="#A1A1AA" font-family="sans-serif" font-size="11.5">02 · Live Cohort Labs</text>
+  <rect x="80" y="206" width="168" height="36" rx="8" fill="rgba(255,255,255,0.04)"/>
+  <text x="94" y="228" fill="#A1A1AA" font-family="sans-serif" font-size="11.5">03 · Capstone Exam</text>
+  <rect x="80" y="252" width="168" height="36" rx="8" fill="rgba(255,255,255,0.04)"/>
+  <text x="94" y="274" fill="#A1A1AA" font-family="sans-serif" font-size="11.5">04 · Verified Certificate</text>
+  <!-- Video & Assessment Stage -->
+  <rect x="284" y="64" width="448" height="236" rx="14" fill="#13141C" stroke="rgba(255,255,255,0.1)"/>
+  <circle cx="508" cy="176" r="28" fill="rgba(236,72,153,0.22)" stroke="#EC4899"/>
+  <polygon points="501,164 521,176 501,188" fill="#FFFFFF"/>
+  <text x="306" y="278" fill="#E4E4E7" font-family="sans-serif" font-size="12" font-weight="600">Cohort Session 04 · Interactive Assessment Engine</text>
+  <!-- Progress cards -->
+  <rect x="284" y="316" width="216" height="120" rx="14" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
+  <text x="304" y="348" fill="#A1A1AA" font-family="sans-serif" font-size="11">Cohort Completion</text>
+  <text x="304" y="382" fill="#FFFFFF" font-family="sans-serif" font-size="24" font-weight="700">94.2%</text>
+  <rect x="304" y="402" width="176" height="6" rx="3" fill="rgba(255,255,255,0.1)"/>
+  <rect x="304" y="402" width="160" height="6" rx="3" fill="url(#lmsBar)"/>
+
+  <rect x="516" y="316" width="216" height="120" rx="14" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)"/>
+  <text x="536" y="348" fill="#A1A1AA" font-family="sans-serif" font-size="11">Active Learners</text>
+  <text x="536" y="382" fill="#FFFFFF" font-family="sans-serif" font-size="24" font-weight="700">12,480</text>
+  <text x="536" y="408" fill="#93C5FD" font-family="sans-serif" font-size="11">SCORM &amp; Live Grading Ready</text>
+</svg>

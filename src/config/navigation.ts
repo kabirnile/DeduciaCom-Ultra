@@ -1,4 +1,4 @@
-export type SidebarIconName = "home" | "layers" | "mail" | "file";
+export type SidebarIconName = "home" | "layers" | "package" | "mail" | "file";
 
 export type ServiceCategory =
   | "All"
@@ -46,9 +46,13 @@ export const BRAND_CONFIG = {
   faviconPath: "/favicon.png",
 } as const;
 
-export const SIDEBAR_NAV_ITEMS: NavItem[] = [
+export const SIDEBAR_TOP_ITEMS: NavItem[] = [
   { id: "home", label: "Home", href: "/", icon: "home" },
   { id: "services", label: "Services", href: "/services", icon: "layers" },
+  { id: "product", label: "Product", href: "/product", icon: "package" },
+];
+
+export const SIDEBAR_BOTTOM_ITEMS: NavItem[] = [
   { id: "contact", label: "Contact", href: "/contact", icon: "mail" },
   { id: "policies", label: "Policies", href: "/terms", icon: "file" },
 ];
@@ -137,7 +141,7 @@ export const DEDUCIA_SERVICES: ServiceItem[] = [
     description:
       "Modular storefronts, native multi-region currencies & tax rules, multi-warehouse OMS, and B2B procurement workflows.",
     category: "Enterprise Solutions",
-    href: "/ecommerce",
+    href: "/product/ecommerce",
     highlights: [
       "Headless Next.js storefront with live multi-region price lists",
       "ACID saga order workflows across inventory & payment gateways",
@@ -189,7 +193,7 @@ export function getServiceBySlug(slug: string): ServiceItem | undefined {
 
 export const PROMPT_PLACEHOLDERS = [
   "Ask Deducia to build a full-stack application...",
-  "Attach an image or spec document and describe what to ship...",
+  "Attach an image, document, or import a project URL...",
   "Turn a rough product idea into production software...",
 ];
 

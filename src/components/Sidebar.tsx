@@ -11,13 +11,15 @@ import {
   Layers,
   LogIn,
   Mail,
+  Package,
   PanelLeftClose,
   PanelLeftOpen,
   X,
 } from "lucide-react";
 import {
   BRAND_CONFIG,
-  SIDEBAR_NAV_ITEMS,
+  SIDEBAR_BOTTOM_ITEMS,
+  SIDEBAR_TOP_ITEMS,
   type SidebarIconName,
 } from "@/config/navigation";
 import { useAuthModal } from "@/context/AuthModalContext";
@@ -29,6 +31,8 @@ function renderSidebarIcon(icon: SidebarIconName) {
       return <Home {...props} />;
     case "layers":
       return <Layers {...props} />;
+    case "package":
+      return <Package {...props} />;
     case "mail":
       return <Mail {...props} />;
     case "file":
@@ -48,14 +52,52 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
   const isRouteActive = (href: string) => {
     if (href === "/") return pathname === "/";
+    if (href === "/services") {
+      return pathname === "/services" || pathname.startsWith("/projects");
+    }
+    if (href === "/product") {
+      return (
+        pathname === "/product" ||
+        pathname.startsWith("/product/") ||
+        pathname.startsWith("/ecommerce")
+      );
+    }
+    if (href === "/terms") {
+      return pathname === "/terms" || pathname.startsWith("/privacy");
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const renderNavLink = (
+    item: (typeof SIDEBAR_TOP_ITEMS)[number],
+    isCompact: boolean,
+    isMobile: boolean
+  ) => {
+    const active = isRouteActive(item.href);
+    return (
+      <Link
+        key={item.id}
+        href={item.href}
+        onClick={isMobile ? onCloseMobile : undefined}
+        title={isCompact ? item.label : undefined}
+        className={`flex h-8 items-center rounded-lg px-2.5 text-[12px] font-medium tracking-[-0.01em] transition ${
+          isCompact ? "justify-center" : "justify-start gap-2.5"
+        } ${
+          active
+            ? "border border-white/[0.1] bg-white/[0.08] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            : "border border-transparent text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
+        }`}
+      >
+        {renderSidebarIcon(item.icon)}
+        {!isCompact && <span className="truncate">{item.label}</span>}
+      </Link>
+    );
   };
 
   const renderSidebarBody = (isCompact: boolean, isMobile = false) => (
     <div className="flex h-full flex-col justify-between bg-[#09090B] text-zinc-300 select-none">
-      {/* Top Brand Row + Navigation */}
+      {/* Top Brand Row + Primary Top Navigation Group */}
       <div className="flex min-h-0 flex-1 flex-col">
-        {/* Top Brand Row */}
         <div
           className={`flex h-12 shrink-0 items-center border-b border-white/[0.06] px-2.5 ${
             isCompact ? "justify-center" : "justify-between"
@@ -127,45 +169,23 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           </div>
         )}
 
-        {/* Slim Navigation Links */}
+        {/* Top Group: Home, Services, Product */}
         <nav
           aria-label="Primary navigation"
           className="flex-1 space-y-1 overflow-y-auto px-2 py-3"
         >
-          {SIDEBAR_NAV_ITEMS.map((item) => {
-            const active =
-              isRouteActive(item.href) ||
-              (item.href === "/services" &&
-                (pathname.startsWith("/ecommerce") ||
-                  pathname.startsWith("/projects"))) ||
-              (item.href === "/terms" && pathname.startsWith("/privacy"));
-
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                onClick={isMobile ? onCloseMobile : undefined}
-                title={isCompact ? item.label : undefined}
-                className={`flex h-8 items-center rounded-lg px-2.5 text-[12px] font-medium tracking-[-0.01em] transition ${
-                  isCompact ? "justify-center" : "justify-start gap-2.5"
-                } ${
-                  active
-                    ? "border border-white/[0.1] bg-white/[0.08] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "border border-transparent text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100"
-                }`}
-              >
-                {renderSidebarIcon(item.icon)}
-                {!isCompact && (
-                  <span className="truncate">{item.label}</span>
-                )}
-              </Link>
-            );
-          })}
+          {SIDEBAR_TOP_ITEMS.map((item) => renderNavLink(item, isCompact, isMobile))}
         </nav>
       </div>
 
-      {/* Bottom Minimal Login Trigger */}
-      <div className="shrink-0 border-t border-white/[0.06] p-2">
+      {/* Bottom Navigation Group (Contact, Policies) ABOVE Login Button */}
+      <div className="shrink-0 space-y-1 border-t border-white/[0.06] p-2">
+        <nav aria-label="Footer navigation" className="space-y-1">
+          {SIDEBAR_BOTTOM_ITEMS.map((item) =>
+            renderNavLink(item, isCompact, isMobile)
+          )}
+        </nav>
+
         <button
           type="button"
           onClick={() => {
@@ -173,7 +193,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             openLoginModal(undefined, "google-github");
           }}
           title={isCompact ? "Login" : undefined}
-          className={`flex h-8 w-full items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[12px] font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white ${
+          className={`mt-1 flex h-8 w-full items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[12px] font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white ${
             isCompact ? "justify-center" : "justify-center gap-2"
           }`}
         >
