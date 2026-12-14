@@ -9,8 +9,8 @@ import { BRAND_CONFIG } from "@/config/navigation";
 const POLICY_SECTIONS = [
   {
     index: "01",
-    title: "Platform Access & Direct OAuth Accounts",
-    body: `By accessing ${BRAND_CONFIG.domain} or signing in to ${BRAND_CONFIG.appUrl} via Google, GitHub, or Apple OAuth, you agree to protect your session credentials and use Deducia cloud workspaces strictly for lawful software development and operations.`,
+    title: "Platform Access & OAuth Accounts",
+    body: `By accessing ${BRAND_CONFIG.domain} or signing in to ${BRAND_CONFIG.appUrl}/studio via Google or GitHub OAuth, you agree to protect your session credentials and use Deducia cloud workspaces strictly for lawful software development and operations.`,
   },
   {
     index: "02",

@@ -3,13 +3,14 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Info, Loader2, Sparkles, X } from "lucide-react";
+import { Info, Loader2, Sparkles, Terminal, X } from "lucide-react";
 import { useAuthModal } from "@/context/AuthModalContext";
 import { BRAND_CONFIG } from "@/config/navigation";
-import { buildDirectOAuthUrl, type OAuthProvider } from "@/lib/auth";
+import { authClient } from "@/lib/auth-client";
 
-function GoogleIcon() {
+export function GoogleIcon() {
   return (
     <svg className="h-[16px] w-[16px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -32,7 +33,7 @@ function GoogleIcon() {
   );
 }
 
-function GitHubIcon() {
+export function GitHubIcon() {
   return (
     <svg
       className="h-[16px] w-[16px] shrink-0 fill-current"
@@ -48,29 +49,26 @@ function GitHubIcon() {
   );
 }
 
-function AppleIcon() {
-  return (
-    <svg
-      className="h-[16px] w-[16px] shrink-0 fill-current"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-    >
-      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
-    </svg>
-  );
-}
-
 export function LoginModal() {
-  const { isLoginModalOpen, authMode, pendingPrompt, closeLoginModal } =
-    useAuthModal();
-  const [loadingProvider, setLoadingProvider] = useState<OAuthProvider | null>(
-    null
-  );
+  const router = useRouter();
+  const {
+    isLoginModalOpen,
+    pendingPrompt,
+    nextPath,
+    oauthConfigured,
+    demoAvailable,
+    closeLoginModal,
+    refreshSession,
+    setPendingPrompt,
+  } = useAuthModal();
+  const [loadingAction, setLoadingAction] = useState<
+    "google" | "github" | "demo" | null
+  >(null);
   const [statusToast, setStatusToast] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoginModalOpen) {
-      setLoadingProvider(null);
+      setLoadingAction(null);
       setStatusToast(null);
       return;
     }
@@ -85,22 +83,67 @@ export function LoginModal() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isLoginModalOpen, closeLoginModal]);
 
-  const handleOAuthLogin = (provider: OAuthProvider) => {
-    setStatusToast(null);
-    const oauthUrl = buildDirectOAuthUrl(provider, pendingPrompt);
+  const computeCallbackUrl = () => {
+    if (nextPath && nextPath !== "/studio") {
+      return nextPath;
+    }
+    if (pendingPrompt.trim()) {
+      return `/studio?initialPrompt=${encodeURIComponent(pendingPrompt.trim())}`;
+    }
+    return "/studio";
+  };
 
-    if (!oauthUrl) {
+  const handleSocialLogin = async (provider: "google" | "github") => {
+    setStatusToast(null);
+    const isConfigured =
+      provider === "google" ? oauthConfigured.google : oauthConfigured.github;
+
+    if (!isConfigured) {
       setStatusToast(
-        "Direct OAuth ready — connect app.deducia.com keys in .env.local to launch"
+        `${
+          provider === "google" ? "Google" : "GitHub"
+        } OAuth keys are not yet configured in .env. Use "Continue as Demo Builder" below or add keys to launch.`
       );
       return;
     }
 
-    setLoadingProvider(provider);
-    window.location.assign(oauthUrl);
+    try {
+      setLoadingAction(provider);
+      await authClient.signIn.social({
+        provider,
+        callbackURL: computeCallbackUrl(),
+      });
+    } catch (err) {
+      setStatusToast(
+        err instanceof Error ? err.message : "Failed to start OAuth sign-in."
+      );
+      setLoadingAction(null);
+    }
   };
 
-  const isAppleMode = authMode === "google-apple";
+  const handleDemoLogin = async () => {
+    setStatusToast(null);
+    setLoadingAction("demo");
+    try {
+      const res = await fetch("/api/auth/demo", { method: "POST" });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setStatusToast(data.error || "Demo Builder session unavailable.");
+        setLoadingAction(null);
+        return;
+      }
+
+      await refreshSession();
+      const target = computeCallbackUrl();
+      setPendingPrompt("");
+      closeLoginModal();
+      router.push(target);
+      router.refresh();
+    } catch {
+      setStatusToast("Could not start Demo Builder session.");
+      setLoadingAction(null);
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -122,7 +165,7 @@ export function LoginModal() {
             exit={{ opacity: 0, scale: 0.94, y: 8, filter: "blur(6px)" }}
             transition={{ type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
             onClick={(event) => event.stopPropagation()}
-            className="relative w-full max-w-[420px] overflow-hidden rounded-[22px] border border-white/[0.12] bg-[#0B0B0E]/92 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_36px_96px_rgba(0,0,0,0.88)] backdrop-blur-2xl"
+            className="relative w-full max-w-[420px] overflow-hidden rounded-[22px] border border-white/[0.12] bg-[#0B0B0E]/95 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_36px_96px_rgba(0,0,0,0.88)] backdrop-blur-2xl"
           >
             {/* Top Specular Rim Glow */}
             <div
@@ -163,8 +206,10 @@ export function LoginModal() {
                 Welcome to Deducia
               </h2>
               <p className="mt-1 text-[12.5px] text-zinc-400">
-                Sign in to continue to{" "}
-                <span className="font-medium text-zinc-200">app.deducia.com</span>
+                Sign in to launch{" "}
+                <span className="font-medium text-zinc-200">
+                  deducia.com/studio
+                </span>
               </p>
 
               {/* Prompt Preview Pill */}
@@ -178,54 +223,55 @@ export function LoginModal() {
               )}
             </div>
 
-            {/* Strictly Two Horizontal Buttons in One Row */}
+            {/* Strictly Two Horizontal Buttons in One Row: Google & GitHub */}
             <div className="relative z-10 mt-6 grid grid-cols-2 gap-3">
               <button
                 type="button"
-                disabled={loadingProvider !== null}
-                onClick={() => handleOAuthLogin("google")}
+                disabled={loadingAction !== null}
+                onClick={() => handleSocialLogin("google")}
                 className="flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loadingProvider === "google" ? (
+                {loadingAction === "google" ? (
                   <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
                 ) : (
                   <GoogleIcon />
                 )}
-                <span className="whitespace-nowrap">
-                  {isAppleMode ? "Continue with Google" : "Login with Google"}
-                </span>
+                <span className="whitespace-nowrap">Login with Google</span>
               </button>
 
-              {isAppleMode ? (
-                <button
-                  type="button"
-                  disabled={loadingProvider !== null}
-                  onClick={() => handleOAuthLogin("apple")}
-                  className="flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loadingProvider === "apple" ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
-                  ) : (
-                    <AppleIcon />
-                  )}
-                  <span className="whitespace-nowrap">Continue with Apple</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={loadingProvider !== null}
-                  onClick={() => handleOAuthLogin("github")}
-                  className="flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loadingProvider === "github" ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
-                  ) : (
-                    <GitHubIcon />
-                  )}
-                  <span className="whitespace-nowrap">Login with GitHub</span>
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={loadingAction !== null}
+                onClick={() => handleSocialLogin("github")}
+                className="flex h-10 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-2.5 text-[12.5px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.12] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loadingAction === "github" ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-zinc-300" />
+                ) : (
+                  <GitHubIcon />
+                )}
+                <span className="whitespace-nowrap">Login with GitHub</span>
+              </button>
             </div>
+
+            {/* Dev/Demo Fallback when OAuth Keys Are Empty */}
+            {demoAvailable && (
+              <div className="relative z-10 mt-3.5">
+                <button
+                  type="button"
+                  disabled={loadingAction !== null}
+                  onClick={handleDemoLogin}
+                  className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-blue-400/25 bg-gradient-to-r from-[#3B82F6]/15 to-[#EC4899]/15 px-3 text-[12px] font-medium text-blue-100 transition hover:border-blue-400/45 hover:brightness-110 disabled:opacity-60"
+                >
+                  {loadingAction === "demo" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Terminal className="h-3.5 w-3.5 text-blue-300" />
+                  )}
+                  <span>Continue as Demo Builder</span>
+                </button>
+              </div>
+            )}
 
             {/* Inline Glass Status Toast */}
             <AnimatePresence>

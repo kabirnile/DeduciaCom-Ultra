@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, Mail } from "lucide-react";
 import {
   BRAND_CONFIG,
@@ -13,13 +14,14 @@ import {
 import { useAuthModal } from "@/context/AuthModalContext";
 
 export function Footer() {
-  const { openLoginModal } = useAuthModal();
+  const router = useRouter();
+  const { openLoginModal, sessionUser } = useAuthModal();
   const navLinks = [...SIDEBAR_TOP_ITEMS, ...SIDEBAR_BOTTOM_ITEMS];
 
   return (
     <footer className="mt-14 border-t border-white/[0.08] bg-[#000000]/80 px-5 py-10 sm:px-8">
       <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-8 md:grid-cols-12">
-        {/* Left Column: Brand + Tagline + Made with Deducia Pill */}
+        {/* Left Column */}
         <div className="space-y-3 md:col-span-5">
           <div className="flex items-center gap-2">
             <Image
@@ -39,7 +41,13 @@ export function Footer() {
           </p>
           <button
             type="button"
-            onClick={() => openLoginModal(undefined, "google-apple")}
+            onClick={() => {
+              if (sessionUser) {
+                router.push("/studio");
+              } else {
+                openLoginModal(undefined, "/studio");
+              }
+            }}
             className="inline-flex h-8 items-center gap-2 rounded-full border border-white/[0.12] bg-white/[0.04] px-3 text-[11.5px] font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl transition hover:border-white/25 hover:bg-white/[0.09] hover:text-white"
           >
             <Image

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -140,7 +141,9 @@ function renderPillIcon(kind: (typeof STARTER_PILLS)[number]["icon"]) {
 }
 
 export function PromptBox() {
-  const { openLoginModal, setPendingPrompt } = useAuthModal();
+  const router = useRouter();
+  const { openLoginModal, setPendingPrompt, sessionUser } = useAuthModal();
+  const [creatingStudio, setCreatingStudio] = useState(false);
   const [value, setValue] = useState("");
   const [focused, setFocused] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
@@ -447,7 +450,7 @@ export function PromptBox() {
     resizeTextarea(event.target);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (isListening) {
       stopListening();
     }
@@ -462,7 +465,50 @@ export function PromptBox() {
     setShowPlusMenu(false);
     setShowModes(false);
     setShowVoiceLangMenu(false);
-    openLoginModal(finalPrompt, "google-github");
+
+    if (sessionUser) {
+      setCreatingStudio(true);
+      try {
+        const derivedName =
+          (trimmed || "Deducia Project")
+            .split(/\s+/)
+            .slice(0, 5)
+            .join(" ")
+            .slice(0, 48) || "Deducia Project";
+        const res = await fetch("/api/studio/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: derivedName,
+            initialPrompt: finalPrompt,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { project?: { id: string } };
+          if (data.project?.id) {
+            setPendingPrompt("");
+            router.push(
+              `/studio/${data.project.id}?initialPrompt=${encodeURIComponent(
+                finalPrompt
+              )}`
+            );
+            return;
+          }
+        }
+      } catch {
+        // Fall through to studio query redirect
+      } finally {
+        setCreatingStudio(false);
+      }
+      router.push(
+        finalPrompt
+          ? `/studio?initialPrompt=${encodeURIComponent(finalPrompt)}`
+          : "/studio"
+      );
+      return;
+    }
+
+    openLoginModal(finalPrompt, "/studio");
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1008,9 +1054,10 @@ export function PromptBox() {
             {/* Submit Arrow Button */}
             <button
               type="button"
+              disabled={creatingStudio}
               onClick={handleSubmit}
               aria-label="Submit prompt"
-              className={`ml-0.5 flex h-7 w-7 items-center justify-center rounded-full transition-all ${
+              className={`ml-0.5 flex h-7 w-7 items-center justify-center rounded-full transition-all disabled:opacity-60 ${
                 value.trim().length > 0 || attachments.length > 0
                   ? "bg-gradient-to-tr from-[#3B82F6] to-[#EC4899] text-white shadow-[0_0_20px_rgba(236,72,153,0.45)] hover:brightness-110"
                   : "border border-white/[0.1] bg-white/[0.08] text-zinc-200 hover:border-white/25 hover:bg-gradient-to-tr hover:from-[#3B82F6] hover:to-[#EC4899] hover:text-white"

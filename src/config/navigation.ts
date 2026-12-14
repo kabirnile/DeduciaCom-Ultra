@@ -1,4 +1,10 @@
-export type SidebarIconName = "home" | "layers" | "package" | "mail" | "file";
+export type SidebarIconName =
+  | "home"
+  | "layers"
+  | "package"
+  | "credit-card"
+  | "mail"
+  | "file";
 
 export type ServiceCategory =
   | "All"
@@ -41,7 +47,8 @@ export const BRAND_CONFIG = {
   domain: "Deducia.com",
   company: "Deducia, Inc.",
   contactEmail: "kabirnile@gmail.com",
-  appUrl: "https://app.deducia.com",
+  appUrl: "https://deducia.com",
+  studioUrl: "/studio",
   logoPath: "/deducia-logo.png",
   faviconPath: "/favicon.png",
 } as const;
@@ -50,6 +57,7 @@ export const SIDEBAR_TOP_ITEMS: NavItem[] = [
   { id: "home", label: "Home", href: "/", icon: "home" },
   { id: "services", label: "Services", href: "/services", icon: "layers" },
   { id: "product", label: "Product", href: "/product", icon: "package" },
+  { id: "plans", label: "Plans", href: "/plans", icon: "credit-card" },
 ];
 
 export const SIDEBAR_BOTTOM_ITEMS: NavItem[] = [
@@ -92,7 +100,7 @@ export const DEDUCIA_SERVICES: ServiceItem[] = [
     storeLabel: "Microsoft Store",
     highlights: [
       "Low-latency native desktop workspace with local-first memory",
-      "Direct handoff to cloud sandboxes at app.deducia.com",
+      "Direct handoff to Deducia Studio at deducia.com/studio",
       "Unified multi-model reasoning with strict privacy isolation",
     ],
     badge: "Desktop App",

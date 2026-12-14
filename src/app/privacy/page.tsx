@@ -9,8 +9,8 @@ import { BRAND_CONFIG } from "@/config/navigation";
 const PRIVACY_SECTIONS = [
   {
     index: "01",
-    title: "Direct Authentication & Minimal Profile Data",
-    body: `${BRAND_CONFIG.company} authenticates accounts via direct Google, GitHub, and Apple OAuth flows. Only the minimal identity fields (name, email, and avatar) required to provision app.deducia.com are requested.`,
+    title: "Better Auth & Minimal Profile Data",
+    body: `${BRAND_CONFIG.company} authenticates accounts exclusively via Google and GitHub OAuth on deducia.com. Only the minimal identity fields (name, email, and avatar) required to provision your workspace at deducia.com/studio are requested.`,
   },
   {
     index: "02",

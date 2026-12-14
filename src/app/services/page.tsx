@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -18,7 +19,8 @@ import { PageFrame } from "@/components/PageFrame";
 import { useAuthModal } from "@/context/AuthModalContext";
 
 export default function ServicesPage() {
-  const { openLoginModal } = useAuthModal();
+  const router = useRouter();
+  const { openLoginModal, sessionUser } = useAuthModal();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] =
     useState<ServiceCategory>("All");
@@ -46,7 +48,13 @@ export default function ServicesPage() {
       action={
         <button
           type="button"
-          onClick={() => openLoginModal(undefined, "google-apple")}
+          onClick={() => {
+            if (sessionUser) {
+              router.push("/studio");
+            } else {
+              openLoginModal(undefined, "/studio");
+            }
+          }}
           className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.06] px-3.5 text-[12px] font-medium text-white backdrop-blur-xl transition hover:border-white/30 hover:bg-white/[0.12]"
         >
           <Sparkles className="h-3.5 w-3.5 text-pink-300" strokeWidth={1.5} />

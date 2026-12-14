@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowUpRight, CheckCircle2, Layers, Sparkles } from "lucide-react";
 import type { ProductDefinition } from "@/data/products";
@@ -15,10 +16,41 @@ export function ProductDetailClient({
 }: {
   product: ProductDefinition;
 }) {
-  const { openLoginModal } = useAuthModal();
+  const router = useRouter();
+  const { openLoginModal, sessionUser } = useAuthModal();
 
-  const handleLaunch = () => {
-    openLoginModal(product.defaultPrompt, "google-github");
+  const handleLaunch = async () => {
+    if (sessionUser) {
+      try {
+        const res = await fetch("/api/studio/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: `${product.title} Workspace`,
+            templateType: product.slug,
+            initialPrompt: product.defaultPrompt,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { project?: { id: string } };
+          if (data.project?.id) {
+            router.push(
+              `/studio/${data.project.id}?initialPrompt=${encodeURIComponent(
+                product.defaultPrompt
+              )}`
+            );
+            return;
+          }
+        }
+      } catch {
+        // Fallback to /studio
+      }
+      router.push(
+        `/studio?initialPrompt=${encodeURIComponent(product.defaultPrompt)}`
+      );
+      return;
+    }
+    openLoginModal(product.defaultPrompt, "/studio");
   };
 
   return (
@@ -153,7 +185,7 @@ export function ProductDetailClient({
         <div>
           <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-pink-200">
             <Sparkles className="h-3.5 w-3.5 text-pink-300" strokeWidth={1.5} />
-            <span>Deploy to app.deducia.com</span>
+            <span>Deploy inside deducia.com/studio</span>
           </div>
           <h2 className="mt-1.5 font-heading text-lg font-semibold text-white sm:text-xl">
             Start building with Deducia {product.title} today

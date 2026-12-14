@@ -3,17 +3,20 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  CreditCard,
   FileText,
   Home,
   Layers,
   LogIn,
+  LogOut,
   Mail,
   Package,
   PanelLeftClose,
   PanelLeftOpen,
+  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -33,6 +36,8 @@ function renderSidebarIcon(icon: SidebarIconName) {
       return <Layers {...props} />;
     case "package":
       return <Package {...props} />;
+    case "credit-card":
+      return <CreditCard {...props} />;
     case "mail":
       return <Mail {...props} />;
     case "file":
@@ -47,7 +52,8 @@ interface SidebarProps {
 
 export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
-  const { openLoginModal } = useAuthModal();
+  const router = useRouter();
+  const { openLoginModal, sessionUser, signOut } = useAuthModal();
   const [collapsed, setCollapsed] = useState(false);
 
   const isRouteActive = (href: string) => {
@@ -94,9 +100,15 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     );
   };
 
+  const handleSignOut = async (isMobile = false) => {
+    await signOut();
+    if (isMobile) onCloseMobile();
+    router.refresh();
+  };
+
   const renderSidebarBody = (isCompact: boolean, isMobile = false) => (
     <div className="flex h-full flex-col justify-between bg-[#09090B] text-zinc-300 select-none">
-      {/* Top Brand Row + Primary Top Navigation Group */}
+      {/* Top Brand Row + Top Navigation Group */}
       <div className="flex min-h-0 flex-1 flex-col">
         <div
           className={`flex h-12 shrink-0 items-center border-b border-white/[0.06] px-2.5 ${
@@ -169,7 +181,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           </div>
         )}
 
-        {/* Top Group: Home, Services, Product */}
+        {/* Top Group: Home, Services, Product, Plans */}
         <nav
           aria-label="Primary navigation"
           className="flex-1 space-y-1 overflow-y-auto px-2 py-3"
@@ -178,7 +190,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         </nav>
       </div>
 
-      {/* Bottom Navigation Group (Contact, Policies) ABOVE Login Button */}
+      {/* Bottom Navigation Group: Contact, Policies & Login/Studio */}
       <div className="shrink-0 space-y-1 border-t border-white/[0.06] p-2">
         <nav aria-label="Footer navigation" className="space-y-1">
           {SIDEBAR_BOTTOM_ITEMS.map((item) =>
@@ -186,20 +198,69 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           )}
         </nav>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (isMobile) onCloseMobile();
-            openLoginModal(undefined, "google-github");
-          }}
-          title={isCompact ? "Login" : undefined}
-          className={`mt-1 flex h-8 w-full items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[12px] font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white ${
-            isCompact ? "justify-center" : "justify-center gap-2"
-          }`}
-        >
-          <LogIn className="h-[14px] w-[14px] shrink-0" strokeWidth={1.5} />
-          {!isCompact && <span>Login</span>}
-        </button>
+        {sessionUser ? (
+          <div className="mt-1 space-y-1 border-t border-white/[0.06] pt-1.5">
+            <Link
+              href="/studio"
+              onClick={isMobile ? onCloseMobile : undefined}
+              title={isCompact ? "Open Studio" : undefined}
+              className={`flex h-8 w-full items-center rounded-lg border border-blue-400/25 bg-gradient-to-r from-[#3B82F6]/20 to-[#EC4899]/20 px-2.5 text-[12px] font-medium text-white transition hover:brightness-110 ${
+                isCompact ? "justify-center" : "justify-between"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Sparkles className="h-[14px] w-[14px] shrink-0 text-pink-300" strokeWidth={1.5} />
+                {!isCompact && <span>Open Studio</span>}
+              </span>
+              {!isCompact && (
+                <span className="rounded-full bg-black/40 px-1.5 py-0.5 text-[10px] text-blue-200">
+                  {sessionUser.creditsRemaining}c
+                </span>
+              )}
+            </Link>
+
+            <div
+              className={`flex h-8 items-center rounded-lg px-2 text-[11.5px] text-zinc-400 ${
+                isCompact ? "justify-center" : "justify-between"
+              }`}
+            >
+              {!isCompact && (
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-[10px] font-semibold text-white">
+                    {sessionUser.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="truncate text-zinc-300">
+                    {sessionUser.name}
+                  </span>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleSignOut(isMobile)}
+                title="Sign out"
+                aria-label="Sign out"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 transition hover:bg-white/[0.08] hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              if (isMobile) onCloseMobile();
+              openLoginModal(undefined, "/studio");
+            }}
+            title={isCompact ? "Login" : undefined}
+            className={`mt-1 flex h-8 w-full items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[12px] font-medium text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl transition hover:border-white/[0.18] hover:bg-white/[0.08] hover:text-white ${
+              isCompact ? "justify-center" : "justify-center gap-2"
+            }`}
+          >
+            <LogIn className="h-[14px] w-[14px] shrink-0" strokeWidth={1.5} />
+            {!isCompact && <span>Login</span>}
+          </button>
+        )}
       </div>
     </div>
   );
